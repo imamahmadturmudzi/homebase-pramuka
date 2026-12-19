@@ -45,7 +45,7 @@ export default function LoginPage() {
       await setDoc(userRef, {
         name: user.displayName || "Pengguna",
         email: user.email || "",
-        role: "pembina",
+        role: "anggota",
         active: true,
         created_at: serverTimestamp(),
       });
