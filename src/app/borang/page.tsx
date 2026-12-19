@@ -55,6 +55,7 @@ function BorangContent() {
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingDrive, setUploadingDrive] = useState(false);
+  const [uploadSuccessMsg, setUploadSuccessMsg] = useState("");
 
   const fileToBase64 = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {
@@ -102,6 +103,9 @@ function BorangContent() {
         setJudulBukti(selectedFile.name.replace(/\.[^/.]+$/, ""));
       }
       setSelectedFile(null);
+      setUploadSuccessMsg(
+        `File "${data.fileName}" berhasil diunggah ke folder ${selectedItem.kode} di Google Drive. Jangan lupa klik "Simpan Bukti" agar link tercatat di borang.`
+      );
     } catch {
       setErrorMsg("Gagal terhubung ke Google Drive. Coba ulangi beberapa saat.");
     } finally {
@@ -422,6 +426,27 @@ function BorangContent() {
                 ))
               )}
             </div>
+          </div>
+        </div>
+      )}
+      {/* Pop-up Sukses Upload Google Drive */}
+      {uploadSuccessMsg && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-xs space-y-3 rounded-3xl bg-white p-5 text-center shadow-xl">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <CheckCircle2 className="h-7 w-7" />
+            </div>
+            <h3 className="text-sm font-bold text-zinc-900">Upload Berhasil</h3>
+            <p className="text-xs leading-relaxed text-zinc-600">
+              {uploadSuccessMsg}
+            </p>
+            <button
+              type="button"
+              onClick={() => setUploadSuccessMsg("")}
+              className="w-full rounded-xl bg-emerald-700 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800"
+            >
+              OK
+            </button>
           </div>
         </div>
       )}
