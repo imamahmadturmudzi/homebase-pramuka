@@ -186,7 +186,7 @@ export default function ProfilPage() {
   return (
     <main className="p-4 space-y-5">
       <header className="pt-2">
-        <p className="text-xs font-medium text-emerald-700">Pengaturan Sistem</p>
+        <p className="text-xs font-medium text-red-800">Pengaturan Sistem</p>
         <h1 className="text-lg font-bold text-zinc-900">Profil & Identitas Gudep</h1>
       </header>
 
@@ -195,7 +195,7 @@ export default function ProfilPage() {
         {user ? (
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-800">
                 <Shield className="h-5 w-5" />
               </div>
               <div className="min-w-0">
@@ -204,7 +204,7 @@ export default function ProfilPage() {
                     {user.displayName || "Pengguna"}
                   </p>
                   {myRole && (
-                    <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                    <span className="shrink-0 rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-red-800">
                       {myRole}
                     </span>
                   )}
@@ -225,7 +225,7 @@ export default function ProfilPage() {
             <p className="text-xs text-zinc-600">Anda belum login.</p>
             <Link
               href="/login"
-              className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+              className="flex items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-900"
             >
               <LogIn className="h-3.5 w-3.5" />
               Login
@@ -240,7 +240,7 @@ export default function ProfilPage() {
         className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4"
       >
         <div className="flex items-center gap-2 border-b border-zinc-100 pb-2">
-          <Building2 className="h-4 w-4 text-emerald-700" />
+          <Building2 className="h-4 w-4 text-red-800" />
           <h2 className="text-xs font-bold text-zinc-800">
             Data Identitas Gugus Depan
           </h2>
@@ -255,7 +255,7 @@ export default function ProfilPage() {
               type="text"
               value={gudep.nomor_gudep}
               onChange={(e) => setGudep({ ...gudep, nomor_gudep: e.target.value })}
-              className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
             />
           </div>
           <div>
@@ -266,7 +266,7 @@ export default function ProfilPage() {
               type="text"
               value={gudep.pangkalan}
               onChange={(e) => setGudep({ ...gudep, pangkalan: e.target.value })}
-              className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
             />
           </div>
           <div className="grid grid-cols-2 gap-2.5">
@@ -278,7 +278,7 @@ export default function ProfilPage() {
                 type="text"
                 value={gudep.kwarran}
                 onChange={(e) => setGudep({ ...gudep, kwarran: e.target.value })}
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
             </div>
             <div>
@@ -289,7 +289,7 @@ export default function ProfilPage() {
                 type="text"
                 value={gudep.kwarcab}
                 onChange={(e) => setGudep({ ...gudep, kwarcab: e.target.value })}
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
             </div>
           </div>
@@ -302,7 +302,7 @@ export default function ProfilPage() {
                 type="text"
                 value={gudep.kwarda}
                 onChange={(e) => setGudep({ ...gudep, kwarda: e.target.value })}
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
             </div>
             <div>
@@ -315,14 +315,14 @@ export default function ProfilPage() {
                 onChange={(e) =>
                   setGudep({ ...gudep, periode_akreditasi: e.target.value })
                 }
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
             </div>
           </div>
         </div>
 
         {pesan && (
-          <p className="rounded-xl bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">
+          <p className="rounded-xl bg-red-50 p-2.5 text-xs font-medium text-red-900">
             {pesan}
           </p>
         )}
@@ -330,7 +330,7 @@ export default function ProfilPage() {
         <button
           type="submit"
           disabled={saving || !user || !isPembina}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-red-800 px-4 py-2.5 text-xs font-semibold text-white hover:bg-red-900 disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -346,13 +346,13 @@ export default function ProfilPage() {
         <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4">
           <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
             <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-emerald-700" />
+              <Users className="h-4 w-4 text-red-800" />
               <h2 className="text-xs font-bold text-zinc-800">
                 Kelola Akses Pengguna ({usersList.length})
               </h2>
             </div>
             {loadingUsers && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-red-800" />
             )}
           </div>
 
@@ -362,7 +362,7 @@ export default function ProfilPage() {
           </p>
 
           {userMsg && (
-            <p className="rounded-xl bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">
+            <p className="rounded-xl bg-red-50 p-2.5 text-xs font-medium text-red-900">
               {userMsg}
             </p>
           )}
@@ -382,7 +382,7 @@ export default function ProfilPage() {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-zinc-900">
-                      {u.name} {isMe && <span className="text-emerald-700">(Anda)</span>}
+                      {u.name} {isMe && <span className="text-red-800">(Anda)</span>}
                     </p>
                     <p className="truncate text-[10px] text-zinc-500">
                       {u.email}
@@ -399,7 +399,7 @@ export default function ProfilPage() {
                           e.target.value as Exclude<UserRole, null>
                         )
                       }
-                      className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                      className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium focus:border-red-700 focus:outline-none disabled:opacity-60"
                     >
                       <option value="pembina">Pembina</option>
                       <option value="anggota">Anggota</option>

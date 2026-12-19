@@ -86,7 +86,7 @@ export default function LaporanPresensiPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-10 text-emerald-700">
+        <div className="flex justify-center py-10 text-red-800">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       ) : (

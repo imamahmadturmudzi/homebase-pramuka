@@ -68,7 +68,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50 text-emerald-700">
+      <div className="flex min-h-screen items-center justify-center bg-zinc-50 text-red-800">
         <Loader2 className="h-7 w-7 animate-spin" />
       </div>
     );
@@ -82,7 +82,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
         <p className="text-xs text-zinc-600">{blockedMsg}</p>
         <button
           onClick={() => signOut(auth).then(() => router.replace("/login"))}
-          className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white"
+          className="rounded-xl bg-red-800 px-4 py-2 text-xs font-semibold text-white"
         >
           Keluar Akun
         </button>

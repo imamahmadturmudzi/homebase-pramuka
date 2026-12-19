@@ -24,7 +24,7 @@ export default function KopLaporan({ judul, subjudul }: KopLaporanProps) {
         </button>
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+          className="flex items-center gap-1.5 rounded-xl bg-red-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-900"
         >
           <Printer className="h-4 w-4" />
           Cetak / Simpan PDF

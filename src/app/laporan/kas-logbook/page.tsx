@@ -89,7 +89,7 @@ export default function LaporanKasLogbookPage() {
       />
 
       {loading ? (
-        <div className="flex justify-center py-10 text-emerald-700">
+        <div className="flex justify-center py-10 text-red-800">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       ) : (
@@ -147,7 +147,7 @@ export default function LaporanKasLogbookPage() {
                     {rp(totalKeluar)}
                   </td>
                 </tr>
-                <tr className="bg-emerald-50 font-bold">
+                <tr className="bg-red-50 font-bold">
                   <td colSpan={2} className="border border-zinc-400 px-2 py-1.5">
                     SALDO AKHIR
                   </td>

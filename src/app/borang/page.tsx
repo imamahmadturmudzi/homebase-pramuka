@@ -220,7 +220,7 @@ function BorangContent() {
   return (
     <main className="p-4 space-y-4">
       <header className="pt-2">
-        <p className="text-xs font-medium text-emerald-700">Home Data Akreditasi</p>
+        <p className="text-xs font-medium text-red-800">Home Data Akreditasi</p>
         <h1 className="text-lg font-bold text-zinc-900">Borang Gugus Depan</h1>
       </header>
 
@@ -234,8 +234,8 @@ function BorangContent() {
               onClick={() => setActiveKat(kat.kode)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 isActive
-                  ? "bg-emerald-700 text-white shadow-xs"
-                  : "bg-white text-zinc-600 border border-zinc-200 hover:border-emerald-300"
+                  ? "bg-red-800 text-white shadow-xs"
+                  : "bg-white text-zinc-600 border border-zinc-200 hover:border-red-300"
               }`}
             >
               {kat.kode} • {kat.nama.split(" ")[0]}
@@ -252,13 +252,13 @@ function BorangContent() {
             <button
               key={item.kode}
               onClick={() => setSelectedItem(item)}
-              className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 active:scale-[0.99]"
+              className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-red-300 active:scale-[0.99]"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                 <Folder className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold text-emerald-700">
+                <p className="text-[11px] font-bold text-red-800">
                   {item.kode} • {item.subKategori}
                 </p>
                 <p className="truncate text-xs font-semibold text-zinc-800">
@@ -266,7 +266,7 @@ function BorangContent() {
                 </p>
               </div>
               {skor > 0 ? (
-                <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-800">
+                <span className="shrink-0 rounded-lg bg-red-100 px-2 py-1 text-[11px] font-bold text-red-900">
                   {skor}/4
                 </span>
               ) : (
@@ -283,7 +283,7 @@ function BorangContent() {
           <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <span className="rounded-md bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-800">
                   {selectedItem.kode}
                 </span>
                 <h2 className="mt-1 text-sm font-bold text-zinc-900">
@@ -311,7 +311,7 @@ function BorangContent() {
                   <Star className="h-3.5 w-3.5 text-amber-500" />
                   Skor Self-Assessment
                 </p>
-                {savingSkor && <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" />}
+                {savingSkor && <Loader2 className="h-3.5 w-3.5 animate-spin text-red-800" />}
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {[1, 2, 3, 4].map((n) => (
@@ -322,7 +322,7 @@ function BorangContent() {
                     disabled={savingSkor}
                     className={`rounded-xl py-2 text-xs font-bold transition ${
                       skorAktif === n
-                        ? "bg-emerald-700 text-white shadow-xs"
+                        ? "bg-red-800 text-white shadow-xs"
                         : "border border-zinc-200 bg-white text-zinc-700 hover:border-emerald-400"
                     }`}
                   >
@@ -341,23 +341,23 @@ function BorangContent() {
                 value={judulBukti}
                 onChange={(e) => setJudulBukti(e.target.value)}
                 required
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-red-700 focus:outline-none"
               />
-              <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-2.5 space-y-2">
-                <p className="text-[11px] font-semibold text-emerald-800">
+              <div className="rounded-xl border border-dashed border-emerald-300 bg-red-50/50 p-2.5 space-y-2">
+                <p className="text-[11px] font-semibold text-red-900">
                   Upload File Langsung ke Google Drive (Otomatis Folder {selectedItem.kode})
                 </p>
                 <div className="flex items-center gap-2">
                   <input
                     type="file"
                     onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                    className="min-w-0 flex-1 text-[11px] text-zinc-600 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-700 file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-white"
+                    className="min-w-0 flex-1 text-[11px] text-zinc-600 file:mr-2 file:rounded-lg file:border-0 file:bg-red-800 file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-white"
                   />
                   <button
                     type="button"
                     onClick={handleUploadKeDrive}
                     disabled={!selectedFile || uploadingDrive}
-                    className="shrink-0 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    className="shrink-0 rounded-lg bg-red-800 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-red-900 disabled:opacity-50"
                   >
                     {uploadingDrive ? "Mengunggah..." : "Upload"}
                   </button>
@@ -369,13 +369,13 @@ function BorangContent() {
                 value={driveUrl}
                 onChange={(e) => setDriveUrl(e.target.value)}
                 required
-                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-red-700 focus:outline-none"
               />
               <div className="flex gap-2">
                 <select
                   value={tahunAjaran}
                   onChange={(e) => setTahunAjaran(e.target.value)}
-                  className="rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+                  className="rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-red-700 focus:outline-none"
                 >
                   <option value="2026/2027">2026/2027</option>
                   <option value="2025/2026">2025/2026</option>
@@ -384,7 +384,7 @@ function BorangContent() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-800 px-3 py-2 text-xs font-semibold text-white hover:bg-red-900 disabled:opacity-60"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                   Simpan Bukti
@@ -412,9 +412,9 @@ function BorangContent() {
                     href={b.drive_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2.5 hover:border-emerald-300"
+                    className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2.5 hover:border-red-300"
                   >
-                    <FileText className="h-4 w-4 shrink-0 text-emerald-700" />
+                    <FileText className="h-4 w-4 shrink-0 text-red-800" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium text-zinc-800">
                         {b.judul}
@@ -433,7 +433,7 @@ function BorangContent() {
       {uploadSuccessMsg && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-xs space-y-3 rounded-3xl bg-white p-5 text-center shadow-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-800">
               <CheckCircle2 className="h-7 w-7" />
             </div>
             <h3 className="text-sm font-bold text-zinc-900">Upload Berhasil</h3>
@@ -443,7 +443,7 @@ function BorangContent() {
             <button
               type="button"
               onClick={() => setUploadSuccessMsg("")}
-              className="w-full rounded-xl bg-emerald-700 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800"
+              className="w-full rounded-xl bg-red-800 py-2.5 text-xs font-semibold text-white transition hover:bg-red-900"
             >
               OK
             </button>

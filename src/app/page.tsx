@@ -99,11 +99,11 @@ export default function HomePage() {
 
         <div className="mt-2 flex items-baseline gap-2">
           {loading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-emerald-200" />
+            <Loader2 className="h-6 w-6 animate-spin text-red-200" />
           ) : (
             <span className="text-3xl font-bold">{totalCapaian.toFixed(1)}</span>
           )}
-          <span className="text-sm text-emerald-100">/ {totalMaks} poin</span>
+          <span className="text-sm text-red-100">/ {totalMaks} poin</span>
         </div>
 
         <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/20">
@@ -112,7 +112,7 @@ export default function HomePage() {
             style={{ width: `${Math.min(Number(persentase), 100)}%` }}
           />
         </div>
-        <p className="mt-2 text-xs text-emerald-100">
+        <p className="mt-2 text-xs text-red-100">
           Status prediksi:{" "}
           <strong className="text-white">
             {loading ? "Menghitung..." : getStatusPrediksi(totalCapaian)}
