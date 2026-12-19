@@ -339,6 +339,26 @@ function BorangContent() {
                 required
                 className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
               />
+              <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-2.5 space-y-2">
+                <p className="text-[11px] font-semibold text-emerald-800">
+                  Upload File Langsung ke Google Drive (Otomatis Folder {selectedItem.kode})
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                    className="min-w-0 flex-1 text-[11px] text-zinc-600 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-700 file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleUploadKeDrive}
+                    disabled={!selectedFile || uploadingDrive}
+                    className="shrink-0 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    {uploadingDrive ? "Mengunggah..." : "Upload"}
+                  </button>
+                </div>
+              </div>
               <input
                 type="url"
                 placeholder="https://drive.google.com/..."
