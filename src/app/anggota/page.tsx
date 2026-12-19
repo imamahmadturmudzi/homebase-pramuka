@@ -50,9 +50,8 @@ export default function AnggotaPage() {
   const [sku, setSku] = useState<Anggota["sku"]>("Ramu");
   const [saving, setSaving] = useState(false);
 
-  // State presensi
-  const todayStr = new Date().toISOString().split("T")[0];
-  const [tanggal, setTanggal] = useState(todayStr);
+  /// State presensi
+  const [tanggal, setTanggal] = useState("");
   const [materi, setMateri] = useState("");
   const [kehadiran, setKehadiran] = useState<Record<string, StatusHadir>>({});
   const [savingPresensi, setSavingPresensi] = useState(false);
@@ -83,6 +82,7 @@ export default function AnggotaPage() {
   };
 
   useEffect(() => {
+    setTanggal(new Date().toISOString().split("T")[0]);
     fetchAnggota();
   }, []);
 

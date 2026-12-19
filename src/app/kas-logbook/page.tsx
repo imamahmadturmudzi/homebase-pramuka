@@ -48,7 +48,7 @@ export default function KasLogbookPage() {
   // State Kas
   const [kasList, setKasList] = useState<TransaksiKas[]>([]);
   const [showKasModal, setShowKasModal] = useState(false);
-  const [tglKas, setTglKas] = useState(new Date().toISOString().split("T")[0]);
+  const [tglKas, setTglKas] = useState("");
   const [jenisKas, setJenisKas] = useState<"masuk" | "keluar">("masuk");
   const [nominal, setNominal] = useState("");
   const [keterangan, setKeterangan] = useState("");
@@ -57,7 +57,7 @@ export default function KasLogbookPage() {
   // State Logbook
   const [logList, setLogList] = useState<LogbookItem[]>([]);
   const [showLogModal, setShowLogModal] = useState(false);
-  const [tglLog, setTglLog] = useState(new Date().toISOString().split("T")[0]);
+  const [tglLog, setTglLog] = useState("");
   const [judulLog, setJudulLog] = useState("");
   const [ringkasanLog, setRingkasanLog] = useState("");
   const [driveUrlLog, setDriveUrlLog] = useState("");
@@ -98,6 +98,9 @@ export default function KasLogbookPage() {
   };
 
   useEffect(() => {
+    const today = new Date().toISOString().split("T")[0];
+    setTglKas(today);
+    setTglLog(today);
     fetchData();
   }, []);
 
