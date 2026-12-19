@@ -10,11 +10,15 @@ import {
   X,
   CheckCircle2,
   Loader2,
+  Star,
 } from "lucide-react";
 import {
   collection,
   addDoc,
   getDocs,
+  doc,
+  setDoc,
+  getDoc,
   serverTimestamp,
   orderBy,
   query,
@@ -34,10 +38,13 @@ function BorangContent() {
   const initialKat = searchParams.get("kategori") || "01";
   const [activeKat, setActiveKat] = useState<string>(initialKat);
   const [selectedItem, setSelectedItem] = useState<BorangItem | null>(null);
+  const [skorMap, setSkorMap] = useState<Record<string, number>>({});
   const [buktiList, setBuktiList] = useState<BuktiDoc[]>([]);
   const [loadingBukti, setLoadingBukti] = useState(false);
 
   // Form state tambah bukti Drive
+  const [skorAktif, setSkorAktif] = useState<number>(0);
+  const [savingSkor, setSavingSkor] = useState(false);
   const [judulBukti, setJudulBukti] = useState("");
   const [driveUrl, setDriveUrl] = useState("");
   const [tahunAjaran, setTahunAjaran] = useState("2026/2027");
@@ -46,13 +53,34 @@ function BorangContent() {
 
   const filteredItems = BORANG_MASTER.filter((i) => i.kategori === activeKat);
 
-  // Ambil bukti dari Firestore saat salah satu butir dibuka
+  // Muat ringkasan skor semua butir untuk ditampilkan di daftar folder
+  useEffect(() => {
+    const fetchAllSkor = async () => {
+      try {
+        const snap = await getDocs(collection(db, "borang_instrumen"));
+        const map: Record<string, number> = {};
+        snap.docs.forEach((d) => {
+          const val = Number(d.data().skor || 0);
+          if (val > 0) map[d.id] = val;
+        });
+        setSkorMap(map);
+      } catch {
+        // Abaikan jika belum login
+      }
+    };
+    fetchAllSkor();
+  }, []);
+
+  // Ambil skor & bukti saat salah satu butir dibuka
   useEffect(() => {
     if (!selectedItem) return;
-    const fetchBukti = async () => {
+    const fetchDetail = async () => {
       setLoadingBukti(true);
       setErrorMsg("");
       try {
+        const itemSnap = await getDoc(doc(db, "borang_instrumen", selectedItem.kode));
+        setSkorAktif(itemSnap.exists() ? Number(itemSnap.data().skor || 0) : 0);
+
         const ref = collection(db, "borang_instrumen", selectedItem.kode, "bukti");
         const q = query(ref, orderBy("created_at", "desc"));
         const snap = await getDocs(q);
@@ -71,8 +99,32 @@ function BorangContent() {
         setLoadingBukti(false);
       }
     };
-    fetchBukti();
+    fetchDetail();
   }, [selectedItem]);
+
+  const handleSimpanSkor = async (nilai: number) => {
+    if (!selectedItem) return;
+    setSavingSkor(true);
+    setErrorMsg("");
+    try {
+      await setDoc(
+        doc(db, "borang_instrumen", selectedItem.kode),
+        {
+          kode: selectedItem.kode,
+          kategori: selectedItem.kategori,
+          skor: nilai,
+          updated_at: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      setSkorAktif(nilai);
+      setSkorMap((prev) => ({ ...prev, [selectedItem.kode]: nilai }));
+    } catch {
+      setErrorMsg("Gagal menyimpan skor. Pastikan Anda sudah login.");
+    } finally {
+      setSavingSkor(false);
+    }
+  };
 
   const handleSimpanBukti = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,29 +186,38 @@ function BorangContent() {
 
       {/* Daftar Butir Borang */}
       <div className="space-y-2">
-        {filteredItems.map((item) => (
-          <button
-            key={item.kode}
-            onClick={() => setSelectedItem(item)}
-            className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 active:scale-[0.99]"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Folder className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold text-emerald-700">
-                {item.kode} • {item.subKategori}
-              </p>
-              <p className="truncate text-xs font-semibold text-zinc-800">
-                {item.judul}
-              </p>
-            </div>
-            <Plus className="h-4 w-4 shrink-0 text-zinc-400" />
-          </button>
-        ))}
+        {filteredItems.map((item) => {
+          const skor = skorMap[item.kode] || 0;
+          return (
+            <button
+              key={item.kode}
+              onClick={() => setSelectedItem(item)}
+              className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 active:scale-[0.99]"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <Folder className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold text-emerald-700">
+                  {item.kode} • {item.subKategori}
+                </p>
+                <p className="truncate text-xs font-semibold text-zinc-800">
+                  {item.judul}
+                </p>
+              </div>
+              {skor > 0 ? (
+                <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-800">
+                  {skor}/4
+                </span>
+              ) : (
+                <Plus className="h-4 w-4 shrink-0 text-zinc-400" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Modal Detail & Upload Link Drive */}
+      {/* Modal Detail, Skor Self-Assessment & Upload Link Drive */}
       {selectedItem && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
           <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl max-h-[85vh] overflow-y-auto">
@@ -182,6 +243,34 @@ function BorangContent() {
                 {errorMsg}
               </p>
             )}
+
+            {/* Pemilih Skor Self-Assessment */}
+            <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="flex items-center gap-1 text-xs font-semibold text-zinc-700">
+                  <Star className="h-3.5 w-3.5 text-amber-500" />
+                  Skor Self-Assessment
+                </p>
+                {savingSkor && <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" />}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {[1, 2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => handleSimpanSkor(n)}
+                    disabled={savingSkor}
+                    className={`rounded-xl py-2 text-xs font-bold transition ${
+                      skorAktif === n
+                        ? "bg-emerald-700 text-white shadow-xs"
+                        : "border border-zinc-200 bg-white text-zinc-700 hover:border-emerald-400"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* Form Tambah Bukti Link Google Drive */}
             <form onSubmit={handleSimpanBukti} className="mt-4 space-y-2.5 border-b border-zinc-100 pb-4">

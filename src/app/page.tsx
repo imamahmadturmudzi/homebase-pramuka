@@ -1,17 +1,63 @@
-import Link from "next/link";
-import { ShieldCheck, FolderKanban, Users, Wallet, ChevronRight } from "lucide-react";
+"use client";
 
-const komponen = [
-  { kode: "01", nama: "Pembinaan Anggota Muda", maks: 168.0, capaian: 0, bobot: "38,6%" },
-  { kode: "02", nama: "Pengelolaan Anggota Dewasa", maks: 157.5, capaian: 0, bobot: "36,2%" },
-  { kode: "03", nama: "Sarana dan Prasarana", maks: 20.4, capaian: 0, bobot: "4,7%" },
-  { kode: "04", nama: "Organisasi, Adm, Keuangan & Kerjasama", maks: 89.6, capaian: 0, bobot: "20,6%" },
-];
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ShieldCheck,
+  FolderKanban,
+  Users,
+  Wallet,
+  ChevronRight,
+  Loader2,
+} from "lucide-react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { BORANG_MASTER, KATEGORI_LIST } from "@/data/borangMaster";
 
 export default function HomePage() {
+  const [skorPerKategori, setSkorPerKategori] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const hitungSkor = async () => {
+      try {
+        const snap = await getDocs(collection(db, "borang_instrumen"));
+        const rawSkor: Record<string, number> = {};
+        snap.docs.forEach((d) => {
+          rawSkor[d.id] = Number(d.data().skor || 0);
+        });
+
+        const hasil: Record<string, number> = {};
+        KATEGORI_LIST.forEach((kat) => {
+          const items = BORANG_MASTER.filter((i) => i.kategori === kat.kode);
+          const totalSkorItem = items.reduce((sum, item) => sum + (rawSkor[item.kode] || 0), 0);
+          const maksSkorItem = items.length * 4;
+          hasil[kat.kode] = maksSkorItem > 0 ? (totalSkorItem / maksSkorItem) * kat.maks : 0;
+        });
+
+        setSkorPerKategori(hasil);
+      } catch {
+        // Biarkan 0 jika belum login atau gagal baca
+      } finally {
+        setLoading(false);
+      }
+    };
+    hitungSkor();
+  }, []);
+
   const totalMaks = 435.5;
-  const totalCapaian = komponen.reduce((acc, item) => acc + item.capaian, 0);
+  const totalCapaian = KATEGORI_LIST.reduce(
+    (acc, k) => acc + (skorPerKategori[k.kode] || 0),
+    0
+  );
   const persentase = ((totalCapaian / totalMaks) * 100).toFixed(1);
+
+  const getStatusPrediksi = (skor: number) => {
+    if (skor >= 334.51) return "UNGGUL / PARIPURNA";
+    if (skor >= 250) return "BAIK";
+    if (skor >= 150) return "CUKUP";
+    return "BELUM MEMENUHI";
+  };
 
   return (
     <main className="p-4 space-y-5">
@@ -28,30 +74,38 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Kartu Skor Kesiapan Akreditasi */}
+      {/* Kartu Skor Kesiapan Akreditasi Real-Time */}
       <section className="rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-800 p-5 text-white shadow-md">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-emerald-100">
             Kesiapan Akreditasi (Self-Assessment)
           </span>
           <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
-            {persentase}%
+            {loading ? "..." : `${persentase}%`}
           </span>
         </div>
 
         <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-3xl font-bold">{totalCapaian.toFixed(1)}</span>
+          {loading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-emerald-200" />
+          ) : (
+            <span className="text-3xl font-bold">{totalCapaian.toFixed(1)}</span>
+          )}
           <span className="text-sm text-emerald-100">/ {totalMaks} poin</span>
         </div>
 
         <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/20">
           <div
-            className="h-full rounded-full bg-amber-300 transition-all"
+            className="h-full rounded-full bg-amber-300 transition-all duration-500"
             style={{ width: `${Math.min(Number(persentase), 100)}%` }}
           />
         </div>
         <p className="mt-2 text-xs text-emerald-100">
-          Status prediksi: <strong className="text-white">CUKUP</strong> (Target Paripurna: &ge; 334,51)
+          Status prediksi:{" "}
+          <strong className="text-white">
+            {loading ? "Menghitung..." : getStatusPrediksi(totalCapaian)}
+          </strong>{" "}
+          (Target Paripurna: &ge; 334,51)
         </p>
       </section>
 
@@ -90,8 +144,9 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-2.5">
-          {komponen.map((k) => {
-            const pct = ((k.capaian / k.maks) * 100).toFixed(0);
+          {KATEGORI_LIST.map((k) => {
+            const capaian = skorPerKategori[k.kode] || 0;
+            const pct = ((capaian / k.maks) * 100).toFixed(0);
             return (
               <Link
                 key={k.kode}
@@ -110,12 +165,12 @@ export default function HomePage() {
                   <div className="mt-2 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100">
                       <div
-                        className="h-full rounded-full bg-emerald-600"
+                        className="h-full rounded-full bg-emerald-600 transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                     <span className="text-[11px] font-medium text-zinc-500">
-                      {k.capaian}/{k.maks}
+                      {capaian.toFixed(1)}/{k.maks}
                     </span>
                   </div>
                 </div>
