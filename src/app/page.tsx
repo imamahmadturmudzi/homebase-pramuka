@@ -9,6 +9,7 @@ import {
   Wallet,
   ChevronRight,
   Loader2,
+  Printer,
 } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -62,15 +63,24 @@ export default function HomePage() {
   return (
     <main className="p-4 space-y-5">
       {/* Header */}
-      <header className="flex items-center justify-between pt-2">
-        <div>
+      <header className="flex items-center justify-between gap-2 pt-2">
+        <div className="min-w-0">
           <p className="text-xs font-medium text-emerald-700">Gudep 32.045 / 32.046</p>
-          <h1 className="text-lg font-bold tracking-tight text-zinc-900">
+          <h1 className="truncate text-lg font-bold tracking-tight text-zinc-900">
             Pramuka MTsN 10 Kuningan
           </h1>
         </div>
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-          <ShieldCheck className="h-5 w-5" />
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/laporan/akreditasi"
+            className="flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>PDF</span>
+          </Link>
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
         </div>
       </header>
 

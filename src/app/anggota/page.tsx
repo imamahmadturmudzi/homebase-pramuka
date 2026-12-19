@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Users,
   UserPlus,
@@ -9,6 +10,7 @@ import {
   Loader2,
   CheckCircle2,
   X,
+  Printer,
 } from "lucide-react";
 import {
   collection,
@@ -50,7 +52,7 @@ export default function AnggotaPage() {
   const [sku, setSku] = useState<Anggota["sku"]>("Ramu");
   const [saving, setSaving] = useState(false);
 
-  /// State presensi
+  // State presensi
   const [tanggal, setTanggal] = useState("");
   const [materi, setMateri] = useState("");
   const [kehadiran, setKehadiran] = useState<Record<string, StatusHadir>>({});
@@ -182,20 +184,29 @@ export default function AnggotaPage() {
 
   return (
     <main className="p-4 space-y-4">
-      <header className="flex items-center justify-between pt-2">
-        <div>
+      <header className="flex items-center justify-between gap-2 pt-2">
+        <div className="min-w-0">
           <p className="text-xs font-medium text-emerald-700">Gudep 32.045 / 32.046</p>
-          <h1 className="text-lg font-bold text-zinc-900">Anggota & Presensi</h1>
+          <h1 className="truncate text-lg font-bold text-zinc-900">Anggota & Presensi</h1>
         </div>
-        {activeTab === "anggota" && (
-          <button
-            onClick={() => setShowModal(true)}
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800"
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/laporan/presensi"
+            className="flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
           >
-            <UserPlus className="h-3.5 w-3.5" />
-            Tambah
-          </button>
-        )}
+            <Printer className="h-3.5 w-3.5" />
+            <span>PDF</span>
+          </Link>
+          {activeTab === "anggota" && (
+            <button
+              onClick={() => setShowModal(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Tambah
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Tab Switcher */}
