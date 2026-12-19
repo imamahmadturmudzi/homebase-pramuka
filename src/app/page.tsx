@@ -87,9 +87,9 @@ export default function HomePage() {
       </header>
 
       {/* Kartu Skor Kesiapan Akreditasi Real-Time */}
-      <section className="rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-800 p-5 text-white shadow-md">
+      <section className="rounded-2xl bg-gradient-to-br from-red-800 via-red-900 to-zinc-900 p-5 text-white shadow-md">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-emerald-100">
+          <span className="text-xs font-medium text-red-100">
             Kesiapan Akreditasi (Self-Assessment)
           </span>
           <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
@@ -127,7 +127,7 @@ export default function HomePage() {
           href="/borang"
           className="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 text-center shadow-xs active:scale-95 transition"
         >
-          <FolderKanban className="h-5 w-5 text-emerald-700" />
+          <FolderKanban className="h-5 w-5 text-red-800" />
           <span className="text-xs font-medium text-zinc-700">Borang 01–04</span>
         </Link>
         <Link
@@ -150,12 +150,12 @@ export default function HomePage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-zinc-800">Komponen Akreditasi</h2>
-          <Link href="/borang" className="text-xs font-medium text-emerald-700">
+          <Link href="/borang" className="text-xs font-medium text-red-800">
             Lihat semua
           </Link>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {KATEGORI_LIST.map((k) => {
             const capaian = skorPerKategori[k.kode] || 0;
             const pct = ((capaian / k.maks) * 100).toFixed(0);
@@ -163,11 +163,11 @@ export default function HomePage() {
               <Link
                 key={k.kode}
                 href={`/borang?kategori=${k.kode}`}
-                className="flex items-center justify-between rounded-2xl border border-zinc-200 bg-white p-3.5 transition hover:border-emerald-300"
+                className="flex items-center justify-between rounded-2xl border border-zinc-200 bg-white p-3.5 transition hover:border-red-300"
               >
                 <div className="flex-1 pr-3">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                    <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-800">
                       {k.kode}
                     </span>
                     <span className="text-xs font-semibold text-zinc-800 line-clamp-1">
@@ -177,7 +177,7 @@ export default function HomePage() {
                   <div className="mt-2 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100">
                       <div
-                        className="h-full rounded-full bg-emerald-600 transition-all duration-500"
+                        className="h-full rounded-full bg-amber-500 transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     </div>

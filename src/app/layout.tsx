@@ -22,7 +22,7 @@ export default function RootLayout({
         className={`${inter.className} bg-zinc-100 text-zinc-900 antialiased`}
         suppressHydrationWarning
       >
-        <div className="mx-auto min-h-screen max-w-md bg-zinc-50 pb-20 shadow-sm">
+        <div className="mx-auto min-h-screen max-w-5xl bg-zinc-50 pb-20 shadow-sm">
           <AuthGuard>{children}</AuthGuard>
         </div>
         <BottomNav />
