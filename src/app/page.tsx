@@ -64,24 +64,26 @@ export default function HomePage() {
     <main className="p-4 space-y-5">
       {/* Header */}
       <header className="flex items-center justify-between gap-2 pt-2">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-emerald-700">Gudep 32.045 / 32.046</p>
-          <h1 className="truncate text-lg font-bold tracking-tight text-zinc-900">
-            Pramuka MTsN 10 Kuningan
-          </h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href="/laporan/akreditasi"
-            className="flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            <span>PDF</span>
-          </Link>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <ShieldCheck className="h-5 w-5" />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img
+            src="/logo-gudep.png"
+            alt="Logo Gudep MTsN 10 Kuningan"
+            className="h-10 w-10 shrink-0 rounded-full object-contain bg-white border border-zinc-200 p-0.5 shadow-xs"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-red-800">Gudep 32.045 / 32.046</p>
+            <h1 className="truncate text-base font-bold tracking-tight text-zinc-900">
+              Pramuka MTsN 10 Kuningan
+            </h1>
           </div>
         </div>
+        <Link
+          href="/laporan/akreditasi"
+          className="flex shrink-0 items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-800 hover:bg-red-100"
+        >
+          <Printer className="h-3.5 w-3.5" />
+          <span>PDF</span>
+        </Link>
       </header>
 
       {/* Kartu Skor Kesiapan Akreditasi Real-Time */}

@@ -132,7 +132,11 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center p-6">
       <div className="w-full space-y-5 rounded-3xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-          <ShieldCheck className="h-8 w-8" />
+          <img
+          src="/logo-gudep.png"
+          alt="Logo Gudep MTsN 10 Kuningan"
+          className="mx-auto h-20 w-20 object-contain"
+          />
         </div>
 
         <div className="space-y-1">

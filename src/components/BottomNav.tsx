@@ -36,7 +36,7 @@ export default function BottomNav() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[10px] font-medium transition ${
-                active ? "text-emerald-700" : "text-zinc-500 hover:text-zinc-800"
+                active ? "text-red-800" : "text-zinc-500 hover:text-zinc-800"
               }`}
             >
               <Icon className="h-5 w-5" />
