@@ -2,15 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  GoogleAuthProvider,
-  User,
-} from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider, User } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
-import { ShieldCheck, Loader2, LogIn, Mail, X } from "lucide-react";
+import { Loader2, LogIn, Mail, X } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 
 const STORAGE_KEY = "homebase_pramuka_saved_emails";
@@ -63,25 +57,6 @@ export default function LoginPage() {
     } catch {
       // Abaikan jika localStorage tidak tersedia
     }
-
-    // Tangkap hasil login jika tadi menggunakan mode redirect
-    getRedirectResult(auth)
-      .then(async (result) => {
-        if (result?.user) {
-          setLoading(true);
-          await prosesSetelahLogin(result.user);
-        }
-      })
-      .catch((err) => {
-        const errorMessage =
-          err instanceof Error ? err.message : "Terjadi kesalahan.";
-        console.error("Detail error redirect:", err);
-        setError(`Gagal login: ${errorMessage}`);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const hapusEmail = (email: string) => {
@@ -113,16 +88,14 @@ export default function LoginPage() {
           ? String((err as { code?: unknown }).code)
           : "";
 
-      // Jika pop-up diblokir browser, otomatis beralih ke redirect
-      if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
-        await signInWithRedirect(auth, provider);
-        return;
+      if (code === "auth/popup-blocked") {
+        setError("Pop-up login diblokir browser. Izinkan pop-up lalu coba lagi.");
+      } else if (code !== "auth/popup-closed-by-user") {
+        const errorMessage =
+          err instanceof Error ? err.message : "Terjadi kesalahan.";
+        console.error("Detail error login:", err);
+        setError(`Gagal login: ${errorMessage}`);
       }
-
-      const errorMessage =
-        err instanceof Error ? err.message : "Terjadi kesalahan.";
-      console.error("Detail error login:", err);
-      setError(`Gagal login: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -130,14 +103,12 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-6">
-      <div className="w-full space-y-5 rounded-3xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-          <img
+      <div className="w-full max-w-sm space-y-5 rounded-3xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
+        <img
           src="/logo-gudep.png"
           alt="Logo Gudep MTsN 10 Kuningan"
           className="mx-auto h-20 w-20 object-contain"
-          />
-        </div>
+        />
 
         <div className="space-y-1">
           <h1 className="text-lg font-bold text-zinc-900">Homebase Pramuka</h1>
@@ -168,9 +139,9 @@ export default function LoginPage() {
                     type="button"
                     disabled={loading}
                     onClick={() => handleGoogleLogin(email)}
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-medium text-zinc-800 hover:text-emerald-700 disabled:opacity-50"
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-medium text-zinc-800 hover:text-red-800 disabled:opacity-50"
                   >
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-red-800" />
                     <span className="truncate">{email}</span>
                   </button>
                   <button
@@ -190,7 +161,7 @@ export default function LoginPage() {
         <button
           onClick={() => handleGoogleLogin()}
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-800 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-900 disabled:opacity-60"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
