@@ -53,6 +53,62 @@ function BorangContent() {
 
   const filteredItems = BORANG_MASTER.filter((i) => i.kategori === activeKat);
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadingDrive, setUploadingDrive] = useState(false);
+
+  const fileToBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || "");
+        const base64 = res.includes(",") ? res.split(",")[1] : res;
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const handleUploadKeDrive = async () => {
+    const uploadUrl = process.env.NEXT_PUBLIC_DRIVE_UPLOAD_URL;
+    if (!uploadUrl) {
+      setErrorMsg("URL Google Apps Script belum diatur di .env.local / Vercel.");
+      return;
+    }
+    if (!selectedFile || !selectedItem) return;
+
+    setUploadingDrive(true);
+    setErrorMsg("");
+    try {
+      const base64 = await fileToBase64(selectedFile);
+      const res = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          fileName: `${selectedItem.kode}_${selectedFile.name}`,
+          mimeType: selectedFile.type,
+          base64,
+          folderName: selectedItem.kode,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        setErrorMsg(`Gagal upload ke Drive: ${data.error}`);
+        return;
+      }
+
+      // Isi otomatis kolom judul & link Drive
+      setDriveUrl(data.driveUrl);
+      if (!judulBukti.trim()) {
+        setJudulBukti(selectedFile.name.replace(/\.[^/.]+$/, ""));
+      }
+      setSelectedFile(null);
+    } catch {
+      setErrorMsg("Gagal terhubung ke Google Drive. Coba ulangi beberapa saat.");
+    } finally {
+      setUploadingDrive(false);
+    }
+  };
+
   // Muat ringkasan skor semua butir untuk ditampilkan di daftar folder
   useEffect(() => {
     const fetchAllSkor = async () => {
