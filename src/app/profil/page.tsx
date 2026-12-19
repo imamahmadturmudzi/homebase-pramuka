@@ -4,12 +4,39 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { LogOut, LogIn, Save, Loader2, Shield, Building2 } from "lucide-react";
+import {
+  doc,
+  getDoc,
+  setDoc,
+  getDocs,
+  updateDoc,
+  collection,
+  orderBy,
+  query,
+} from "firebase/firestore";
+import {
+  LogOut,
+  LogIn,
+  Save,
+  Loader2,
+  Shield,
+  Building2,
+  Users,
+} from "lucide-react";
 import { auth, db } from "@/lib/firebase";
+import { useUserRole, UserRole } from "@/lib/useUserRole";
+
+interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: Exclude<UserRole, null>;
+  active: boolean;
+}
 
 export default function ProfilPage() {
   const router = useRouter();
+  const { role: myRole, isPembina } = useUserRole();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -24,6 +51,12 @@ export default function ProfilPage() {
     kwarda: "Jawa Barat",
     periode_akreditasi: "2026 - 2030",
   });
+
+  // State Kelola Pengguna (khusus Pembina)
+  const [usersList, setUsersList] = useState<UserAccount[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [userMsg, setUserMsg] = useState("");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
@@ -42,6 +75,86 @@ export default function ProfilPage() {
     });
     return () => unsub();
   }, []);
+
+  // Muat daftar pengguna jika yang login adalah Pembina
+  useEffect(() => {
+    if (!isPembina) return;
+    const fetchUsers = async () => {
+      setLoadingUsers(true);
+      try {
+        const q = query(collection(db, "users"), orderBy("name", "asc"));
+        const snap = await getDocs(q);
+        setUsersList(
+          snap.docs.map((d) => ({
+            id: d.id,
+            name: d.data().name || "Tanpa Nama",
+            email: d.data().email || "",
+            role: (d.data().role as Exclude<UserRole, null>) || "anggota",
+            active: d.data().active !== false,
+          }))
+        );
+      } catch {
+        // Fallback tanpa orderBy jika ada dokumen tanpa field name
+        try {
+          const snap = await getDocs(collection(db, "users"));
+          setUsersList(
+            snap.docs.map((d) => ({
+              id: d.id,
+              name: d.data().name || "Tanpa Nama",
+              email: d.data().email || "",
+              role: (d.data().role as Exclude<UserRole, null>) || "anggota",
+              active: d.data().active !== false,
+            }))
+          );
+        } catch {
+          setUserMsg("Gagal memuat daftar pengguna.");
+        }
+      } finally {
+        setLoadingUsers(false);
+      }
+    };
+    fetchUsers();
+  }, [isPembina]);
+
+  const handleUbahRole = async (
+    targetUid: string,
+    newRole: Exclude<UserRole, null>
+  ) => {
+    setUpdatingId(targetUid);
+    setUserMsg("");
+    try {
+      await updateDoc(doc(db, "users", targetUid), { role: newRole });
+      setUsersList((prev) =>
+        prev.map((u) => (u.id === targetUid ? { ...u, role: newRole } : u))
+      );
+      setUserMsg("Peran pengguna berhasil diperbarui.");
+    } catch {
+      setUserMsg("Gagal memperbarui peran. Pastikan Rules mengizinkan Pembina.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleToggleActive = async (target: UserAccount) => {
+    setUpdatingId(target.id);
+    setUserMsg("");
+    const nextActive = !target.active;
+    try {
+      await updateDoc(doc(db, "users", target.id), { active: nextActive });
+      setUsersList((prev) =>
+        prev.map((u) =>
+          u.id === target.id ? { ...u, active: nextActive } : u
+        )
+      );
+      setUserMsg(
+        `Akun ${target.name} berhasil ${nextActive ? "diaktifkan" : "dinonaktifkan"}.`
+      );
+    } catch {
+      setUserMsg("Gagal mengubah status akun.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const handleSimpanGudep = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,9 +199,16 @@ export default function ProfilPage() {
                 <Shield className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-zinc-900">
-                  {user.displayName || "Pengguna"}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-sm font-bold text-zinc-900">
+                    {user.displayName || "Pengguna"}
+                  </p>
+                  {myRole && (
+                    <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                      {myRole}
+                    </span>
+                  )}
+                </div>
                 <p className="truncate text-xs text-zinc-500">{user.email}</p>
               </div>
             </div>
@@ -209,7 +329,7 @@ export default function ProfilPage() {
 
         <button
           type="submit"
-          disabled={saving || !user}
+          disabled={saving || !user || !isPembina}
           className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
         >
           {saving ? (
@@ -220,6 +340,93 @@ export default function ProfilPage() {
           Simpan Identitas Gudep
         </button>
       </form>
+
+      {/* Panel Kelola Pengguna (Khusus Pembina) */}
+      {isPembina && (
+        <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4">
+          <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-emerald-700" />
+              <h2 className="text-xs font-bold text-zinc-800">
+                Kelola Akses Pengguna ({usersList.length})
+              </h2>
+            </div>
+            {loadingUsers && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" />
+            )}
+          </div>
+
+          <p className="text-[11px] text-zinc-500">
+            Minta pembina puteri atau asesor login sekali dengan akun Google,
+            lalu ubah perannya di sini.
+          </p>
+
+          {userMsg && (
+            <p className="rounded-xl bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">
+              {userMsg}
+            </p>
+          )}
+
+          <div className="space-y-2">
+            {usersList.map((u) => {
+              const isMe = u.id === user?.uid;
+              const isBusy = updatingId === u.id;
+              return (
+                <div
+                  key={u.id}
+                  className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs ${
+                    u.active
+                      ? "border-zinc-200 bg-zinc-50"
+                      : "border-red-200 bg-red-50/50"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-zinc-900">
+                      {u.name} {isMe && <span className="text-emerald-700">(Anda)</span>}
+                    </p>
+                    <p className="truncate text-[10px] text-zinc-500">
+                      {u.email}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <select
+                      value={u.role}
+                      disabled={isMe || isBusy}
+                      onChange={(e) =>
+                        handleUbahRole(
+                          u.id,
+                          e.target.value as Exclude<UserRole, null>
+                        )
+                      }
+                      className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                    >
+                      <option value="pembina">Pembina</option>
+                      <option value="anggota">Anggota</option>
+                      <option value="asesor">Asesor</option>
+                    </select>
+
+                    {!isMe && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleToggleActive(u)}
+                        className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition disabled:opacity-50 ${
+                          u.active
+                            ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                            : "bg-red-100 text-red-700 hover:bg-red-200"
+                        }`}
+                      >
+                        {u.active ? "Aktif" : "Nonaktif"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
