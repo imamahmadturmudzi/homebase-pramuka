@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import BottomNav from "@/components/BottomNav";
+import AuthGuard from "@/components/AuthGuard";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -22,7 +23,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <div className="mx-auto min-h-screen max-w-md bg-zinc-50 pb-20 shadow-sm">
-          {children}
+          <AuthGuard>{children}</AuthGuard>
         </div>
         <BottomNav />
       </body>
