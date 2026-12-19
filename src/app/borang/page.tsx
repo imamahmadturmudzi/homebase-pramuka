@@ -1,0 +1,273 @@
+"use client";
+
+import { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  Folder,
+  FileText,
+  Plus,
+  ExternalLink,
+  X,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
+import {
+  collection,
+  addDoc,
+  getDocs,
+  serverTimestamp,
+  orderBy,
+  query,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { BORANG_MASTER, KATEGORI_LIST, BorangItem } from "@/data/borangMaster";
+
+interface BuktiDoc {
+  id: string;
+  judul: string;
+  drive_url: string;
+  tahun_ajaran: string;
+}
+
+function BorangContent() {
+  const searchParams = useSearchParams();
+  const initialKat = searchParams.get("kategori") || "01";
+  const [activeKat, setActiveKat] = useState<string>(initialKat);
+  const [selectedItem, setSelectedItem] = useState<BorangItem | null>(null);
+  const [buktiList, setBuktiList] = useState<BuktiDoc[]>([]);
+  const [loadingBukti, setLoadingBukti] = useState(false);
+
+  // Form state tambah bukti Drive
+  const [judulBukti, setJudulBukti] = useState("");
+  const [driveUrl, setDriveUrl] = useState("");
+  const [tahunAjaran, setTahunAjaran] = useState("2026/2027");
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const filteredItems = BORANG_MASTER.filter((i) => i.kategori === activeKat);
+
+  // Ambil bukti dari Firestore saat salah satu butir dibuka
+  useEffect(() => {
+    if (!selectedItem) return;
+    const fetchBukti = async () => {
+      setLoadingBukti(true);
+      setErrorMsg("");
+      try {
+        const ref = collection(db, "borang_instrumen", selectedItem.kode, "bukti");
+        const q = query(ref, orderBy("created_at", "desc"));
+        const snap = await getDocs(q);
+        setBuktiList(
+          snap.docs.map((d) => ({
+            id: d.id,
+            judul: d.data().judul || "",
+            drive_url: d.data().drive_url || "",
+            tahun_ajaran: d.data().tahun_ajaran || "",
+          }))
+        );
+      } catch {
+        setErrorMsg("Belum bisa membaca data (pastikan sudah login & Rules sesuai).");
+        setBuktiList([]);
+      } finally {
+        setLoadingBukti(false);
+      }
+    };
+    fetchBukti();
+  }, [selectedItem]);
+
+  const handleSimpanBukti = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedItem || !judulBukti.trim() || !driveUrl.trim()) return;
+    setSaving(true);
+    setErrorMsg("");
+    try {
+      const ref = collection(db, "borang_instrumen", selectedItem.kode, "bukti");
+      const docRef = await addDoc(ref, {
+        judul: judulBukti.trim(),
+        drive_url: driveUrl.trim(),
+        tahun_ajaran: tahunAjaran,
+        created_at: serverTimestamp(),
+      });
+      setBuktiList((prev) => [
+        {
+          id: docRef.id,
+          judul: judulBukti.trim(),
+          drive_url: driveUrl.trim(),
+          tahun_ajaran: tahunAjaran,
+        },
+        ...prev,
+      ]);
+      setJudulBukti("");
+      setDriveUrl("");
+    } catch {
+      setErrorMsg("Gagal menyimpan. Pastikan sudah login sebagai Pembina/Dewan.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <main className="p-4 space-y-4">
+      <header className="pt-2">
+        <p className="text-xs font-medium text-emerald-700">Home Data Akreditasi</p>
+        <h1 className="text-lg font-bold text-zinc-900">Borang Gugus Depan</h1>
+      </header>
+
+      {/* Tab Kategori 01 - 04 */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {KATEGORI_LIST.map((kat) => {
+          const isActive = activeKat === kat.kode;
+          return (
+            <button
+              key={kat.kode}
+              onClick={() => setActiveKat(kat.kode)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                isActive
+                  ? "bg-emerald-700 text-white shadow-xs"
+                  : "bg-white text-zinc-600 border border-zinc-200 hover:border-emerald-300"
+              }`}
+            >
+              {kat.kode} • {kat.nama.split(" ")[0]}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Daftar Butir Borang */}
+      <div className="space-y-2">
+        {filteredItems.map((item) => (
+          <button
+            key={item.kode}
+            onClick={() => setSelectedItem(item)}
+            className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 active:scale-[0.99]"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <Folder className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-bold text-emerald-700">
+                {item.kode} • {item.subKategori}
+              </p>
+              <p className="truncate text-xs font-semibold text-zinc-800">
+                {item.judul}
+              </p>
+            </div>
+            <Plus className="h-4 w-4 shrink-0 text-zinc-400" />
+          </button>
+        ))}
+      </div>
+
+      {/* Modal Detail & Upload Link Drive */}
+      {selectedItem && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
+          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl max-h-[85vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  {selectedItem.kode}
+                </span>
+                <h2 className="mt-1 text-sm font-bold text-zinc-900">
+                  {selectedItem.judul}
+                </h2>
+              </div>
+              <button
+                onClick={() => setSelectedItem(null)}
+                className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {errorMsg && (
+              <p className="mt-3 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800">
+                {errorMsg}
+              </p>
+            )}
+
+            {/* Form Tambah Bukti Link Google Drive */}
+            <form onSubmit={handleSimpanBukti} className="mt-4 space-y-2.5 border-b border-zinc-100 pb-4">
+              <p className="text-xs font-semibold text-zinc-700">Tambah Link Bukti (Google Drive)</p>
+              <input
+                type="text"
+                placeholder="Judul dokumen (mis: Presensi Semester Ganjil)"
+                value={judulBukti}
+                onChange={(e) => setJudulBukti(e.target.value)}
+                required
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+              />
+              <input
+                type="url"
+                placeholder="https://drive.google.com/..."
+                value={driveUrl}
+                onChange={(e) => setDriveUrl(e.target.value)}
+                required
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+              />
+              <div className="flex gap-2">
+                <select
+                  value={tahunAjaran}
+                  onChange={(e) => setTahunAjaran(e.target.value)}
+                  className="rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+                >
+                  <option value="2026/2027">2026/2027</option>
+                  <option value="2025/2026">2025/2026</option>
+                  <option value="2024/2025">2024/2025</option>
+                </select>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                  Simpan Bukti
+                </button>
+              </div>
+            </form>
+
+            {/* Daftar Bukti Tersimpan */}
+            <div className="mt-4 space-y-2">
+              <p className="text-xs font-semibold text-zinc-700">
+                Daftar Bukti ({buktiList.length})
+              </p>
+              {loadingBukti ? (
+                <div className="flex items-center justify-center py-6 text-zinc-400">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                </div>
+              ) : buktiList.length === 0 ? (
+                <p className="py-4 text-center text-xs text-zinc-400">
+                  Belum ada bukti dukung untuk butir ini.
+                </p>
+              ) : (
+                buktiList.map((b) => (
+                  <a
+                    key={b.id}
+                    href={b.drive_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 rounded-xl border border-zinc-200 p-2.5 hover:border-emerald-300"
+                  >
+                    <FileText className="h-4 w-4 shrink-0 text-emerald-700" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-zinc-800">
+                        {b.judul}
+                      </p>
+                      <p className="text-[10px] text-zinc-500">TA {b.tahun_ajaran}</p>
+                    </div>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                  </a>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+export default function BorangPage() {
+  return (
+    <Suspense fallback={<div className="p-4 text-xs text-zinc-500">Memuat borang...</div>}>
+      <BorangContent />
+    </Suspense>
+  );
+}
