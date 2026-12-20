@@ -13,6 +13,7 @@ import {
   X,
   ExternalLink,
   Printer,
+  UserCheck,
 } from "lucide-react";
 import {
   collection,
@@ -20,11 +21,12 @@ import {
   getDocs,
   deleteDoc,
   doc,
+  getDoc,
   query,
   orderBy,
   serverTimestamp,
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 
 interface TransaksiKas {
   id: string;
@@ -32,6 +34,8 @@ interface TransaksiKas {
   jenis: "masuk" | "keluar";
   nominal: number;
   keterangan: string;
+  created_by_name?: string;
+  created_by_role?: string;
 }
 
 interface LogbookItem {
@@ -40,12 +44,29 @@ interface LogbookItem {
   judul: string;
   ringkasan: string;
   drive_url?: string;
+  created_by_name?: string;
+  created_by_role?: string;
 }
+
+interface CurrentUserInfo {
+  uid: string;
+  name: string;
+  role: string;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  pembina: "Pembina",
+  bendahara: "Bendahara DP",
+  sekretaris: "Sekretaris DP",
+  pengawas: "Pengawas (Kamabigus/Kagudep)",
+  asesor: "Asesor",
+};
 
 export default function KasLogbookPage() {
   const [activeTab, setActiveTab] = useState<"kas" | "logbook">("kas");
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
+  const [userInfo, setUserInfo] = useState<CurrentUserInfo | null>(null);
 
   // State Kas
   const [kasList, setKasList] = useState<TransaksiKas[]>([]);
@@ -65,11 +86,33 @@ export default function KasLogbookPage() {
   const [driveUrlLog, setDriveUrlLog] = useState("");
   const [savingLog, setSavingLog] = useState(false);
 
+  const canWriteKas =
+    userInfo?.role === "pembina" || userInfo?.role === "bendahara";
+  const canWriteLog =
+    userInfo?.role === "pembina" || userInfo?.role === "sekretaris";
+  const isPembina = userInfo?.role === "pembina";
+
   const fetchData = async () => {
     setLoading(true);
     setErrorMsg("");
     try {
-      const qKas = query(collection(db, "keuangan_kas"), orderBy("tanggal", "desc"));
+      const current = auth.currentUser;
+      if (current) {
+        const userSnap = await getDoc(doc(db, "users", current.uid));
+        if (userSnap.exists()) {
+          const ud = userSnap.data();
+          setUserInfo({
+            uid: current.uid,
+            name: ud.name || current.displayName || "Pengurus",
+            role: ud.role || "pengawas",
+          });
+        }
+      }
+
+      const qKas = query(
+        collection(db, "keuangan_kas"),
+        orderBy("tanggal", "desc")
+      );
       const snapKas = await getDocs(qKas);
       setKasList(
         snapKas.docs.map((d) => ({
@@ -78,10 +121,15 @@ export default function KasLogbookPage() {
           jenis: d.data().jenis || "masuk",
           nominal: Number(d.data().nominal || 0),
           keterangan: d.data().keterangan || "",
+          created_by_name: d.data().created_by_name || "",
+          created_by_role: d.data().created_by_role || "",
         }))
       );
 
-      const qLog = query(collection(db, "logbook"), orderBy("tanggal", "desc"));
+      const qLog = query(
+        collection(db, "logbook"),
+        orderBy("tanggal", "desc")
+      );
       const snapLog = await getDocs(qLog);
       setLogList(
         snapLog.docs.map((d) => ({
@@ -90,6 +138,8 @@ export default function KasLogbookPage() {
           judul: d.data().judul || "",
           ringkasan: d.data().ringkasan || "",
           drive_url: d.data().drive_url || "",
+          created_by_name: d.data().created_by_name || "",
+          created_by_role: d.data().created_by_role || "",
         }))
       );
     } catch {
@@ -127,12 +177,20 @@ export default function KasLogbookPage() {
     if (!keterangan.trim() || !nilai || nilai <= 0) return;
     setSavingKas(true);
     setErrorMsg("");
+
+    const pencatatNama =
+      userInfo?.name || auth.currentUser?.displayName || "Pengurus";
+    const pencatatRole = userInfo?.role || "bendahara";
+
     try {
       const docRef = await addDoc(collection(db, "keuangan_kas"), {
         tanggal: tglKas,
         jenis: jenisKas,
         nominal: nilai,
         keterangan: keterangan.trim(),
+        created_by_uid: userInfo?.uid || auth.currentUser?.uid || "",
+        created_by_name: pencatatNama,
+        created_by_role: pencatatRole,
         created_at: serverTimestamp(),
       });
       setKasList((prev) =>
@@ -143,6 +201,8 @@ export default function KasLogbookPage() {
             jenis: jenisKas,
             nominal: nilai,
             keterangan: keterangan.trim(),
+            created_by_name: pencatatNama,
+            created_by_role: pencatatRole,
           },
           ...prev,
         ].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
@@ -151,7 +211,9 @@ export default function KasLogbookPage() {
       setKeterangan("");
       setShowKasModal(false);
     } catch {
-      setErrorMsg("Gagal menyimpan kas. Pastikan Anda login sebagai Pembina/Dewan.");
+      setErrorMsg(
+        "Gagal menyimpan kas. Hanya Pembina dan Bendahara yang dapat mencatat kas."
+      );
     } finally {
       setSavingKas(false);
     }
@@ -171,12 +233,20 @@ export default function KasLogbookPage() {
     if (!judulLog.trim() || !ringkasanLog.trim()) return;
     setSavingLog(true);
     setErrorMsg("");
+
+    const pencatatNama =
+      userInfo?.name || auth.currentUser?.displayName || "Pengurus";
+    const pencatatRole = userInfo?.role || "sekretaris";
+
     try {
       const docRef = await addDoc(collection(db, "logbook"), {
         tanggal: tglLog,
         judul: judulLog.trim(),
         ringkasan: ringkasanLog.trim(),
         drive_url: driveUrlLog.trim(),
+        created_by_uid: userInfo?.uid || auth.currentUser?.uid || "",
+        created_by_name: pencatatNama,
+        created_by_role: pencatatRole,
         created_at: serverTimestamp(),
       });
       setLogList((prev) =>
@@ -187,6 +257,8 @@ export default function KasLogbookPage() {
             judul: judulLog.trim(),
             ringkasan: ringkasanLog.trim(),
             drive_url: driveUrlLog.trim(),
+            created_by_name: pencatatNama,
+            created_by_role: pencatatRole,
           },
           ...prev,
         ].sort((a, b) => b.tanggal.localeCompare(a.tanggal))
@@ -196,7 +268,9 @@ export default function KasLogbookPage() {
       setDriveUrlLog("");
       setShowLogModal(false);
     } catch {
-      setErrorMsg("Gagal menyimpan logbook. Pastikan Anda sudah login.");
+      setErrorMsg(
+        "Gagal menyimpan logbook. Hanya Pembina dan Sekretaris yang dapat mencatat logbook."
+      );
     } finally {
       setSavingLog(false);
     }
@@ -210,6 +284,8 @@ export default function KasLogbookPage() {
       setErrorMsg("Gagal menghapus. Hanya Pembina yang dapat menghapus logbook.");
     }
   };
+
+  const showAddButton = activeTab === "kas" ? canWriteKas : canWriteLog;
 
   return (
     <main className="p-4 space-y-4">
@@ -226,15 +302,19 @@ export default function KasLogbookPage() {
             <Printer className="h-3.5 w-3.5" />
             <span>PDF</span>
           </Link>
-          <button
-            onClick={() =>
-              activeTab === "kas" ? setShowKasModal(true) : setShowLogModal(true)
-            }
-            className="flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-red-900"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Catat
-          </button>
+          {showAddButton && (
+            <button
+              onClick={() =>
+                activeTab === "kas"
+                  ? setShowKasModal(true)
+                  : setShowLogModal(true)
+              }
+              className="flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-red-900"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Catat
+            </button>
+          )}
         </div>
       </header>
 
@@ -265,7 +345,9 @@ export default function KasLogbookPage() {
       </div>
 
       {errorMsg && (
-        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{errorMsg}</p>
+        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+          {errorMsg}
+        </p>
       )}
 
       {loading ? (
@@ -277,7 +359,9 @@ export default function KasLogbookPage() {
         <div className="space-y-3">
           {/* Kartu Saldo */}
           <section className="rounded-2xl bg-gradient-to-br from-red-800 via-red-900 to-zinc-900 p-4 text-white shadow-sm">
-            <p className="text-[11px] font-medium text-red-100">Saldo Kas Saat Ini</p>
+            <p className="text-[11px] font-medium text-red-100">
+              Saldo Kas Saat Ini
+            </p>
             <p className="mt-1 text-2xl font-bold">{formatRupiah(saldoAkhir)}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/15 pt-2.5 text-[11px]">
               <div>
@@ -293,12 +377,15 @@ export default function KasLogbookPage() {
 
           {kasList.length === 0 ? (
             <p className="py-6 text-center text-xs text-zinc-400">
-              Belum ada transaksi kas. Klik tombol <strong>+ Catat</strong> di atas.
+              Belum ada transaksi kas.
             </p>
           ) : (
             <div className="space-y-2">
               {kasList.map((k) => {
                 const isMasuk = k.jenis === "masuk";
+                const roleLabel = k.created_by_role
+                  ? ROLE_LABELS[k.created_by_role] || k.created_by_role
+                  : "";
                 return (
                   <div
                     key={k.id}
@@ -308,7 +395,7 @@ export default function KasLogbookPage() {
                       <div
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                           isMasuk
-                            ? "bg-red-50 text-red-800"
+                            ? "bg-emerald-50 text-emerald-700"
                             : "bg-red-50 text-red-600"
                         }`}
                       >
@@ -323,23 +410,34 @@ export default function KasLogbookPage() {
                           {k.keterangan}
                         </p>
                         <p className="text-[10px] text-zinc-500">{k.tanggal}</p>
+                        {k.created_by_name && (
+                          <p className="mt-0.5 flex items-center gap-1 text-[10px] text-zinc-400">
+                            <UserCheck className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              Dicatat: {k.created_by_name}
+                              {roleLabel ? ` (${roleLabel})` : ""}
+                            </span>
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
                         className={`text-xs font-bold ${
-                          isMasuk ? "text-red-800" : "text-red-600"
+                          isMasuk ? "text-emerald-700" : "text-red-600"
                         }`}
                       >
                         {isMasuk ? "+" : "-"}
                         {formatRupiah(k.nominal)}
                       </span>
-                      <button
-                        onClick={() => handleHapusKas(k.id)}
-                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {isPembina && (
+                        <button
+                          onClick={() => handleHapusKas(k.id)}
+                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -354,43 +452,65 @@ export default function KasLogbookPage() {
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
               <BookOpen className="mx-auto h-8 w-8 text-zinc-300" />
               <p className="mt-2 text-xs text-zinc-500">
-                Belum ada catatan logbook. Klik <strong>+ Catat</strong> di atas.
+                Belum ada catatan logbook.
               </p>
             </div>
           ) : (
-            logList.map((l) => (
-              <div
-                key={l.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-3.5 space-y-1.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-[10px] font-semibold text-red-800">
-                      {l.tanggal}
-                    </p>
-                    <h3 className="text-xs font-bold text-zinc-900">{l.judul}</h3>
+            logList.map((l) => {
+              const roleLabel = l.created_by_role
+                ? ROLE_LABELS[l.created_by_role] || l.created_by_role
+                : "";
+              return (
+                <div
+                  key={l.id}
+                  className="rounded-2xl border border-zinc-200 bg-white p-3.5 space-y-1.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] font-semibold text-red-800">
+                        {l.tanggal}
+                      </p>
+                      <h3 className="text-xs font-bold text-zinc-900">
+                        {l.judul}
+                      </h3>
+                    </div>
+                    {isPembina && (
+                      <button
+                        onClick={() => handleHapusLog(l.id)}
+                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
-                  <button
-                    onClick={() => handleHapusLog(l.id)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <p className="text-xs text-zinc-600 leading-relaxed">
+                    {l.ringkasan}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    {l.created_by_name && (
+                      <p className="flex items-center gap-1 text-[10px] text-zinc-400">
+                        <UserCheck className="h-3 w-3 shrink-0" />
+                        <span>
+                          Dicatat: {l.created_by_name}
+                          {roleLabel ? ` (${roleLabel})` : ""}
+                        </span>
+                      </p>
+                    )}
+                    {l.drive_url && (
+                      <a
+                        href={l.drive_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-800 hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        Lihat Dokumentasi Drive
+                      </a>
+                    )}
+                  </div>
                 </div>
-                <p className="text-xs text-zinc-600 leading-relaxed">{l.ringkasan}</p>
-                {l.drive_url && (
-                  <a
-                    href={l.drive_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 pt-1 text-[11px] font-semibold text-red-800 hover:underline"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                    Lihat Dokumentasi Drive
-                  </a>
-                )}
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
@@ -403,7 +523,9 @@ export default function KasLogbookPage() {
             className="w-full max-w-md space-y-3 rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-zinc-900">Catat Transaksi Kas</h2>
+              <h2 className="text-sm font-bold text-zinc-900">
+                Catat Transaksi Kas
+              </h2>
               <button
                 type="button"
                 onClick={() => setShowKasModal(false)}
@@ -423,7 +545,9 @@ export default function KasLogbookPage() {
                 />
                 <select
                   value={jenisKas}
-                  onChange={(e) => setJenisKas(e.target.value as "masuk" | "keluar")}
+                  onChange={(e) =>
+                    setJenisKas(e.target.value as "masuk" | "keluar")
+                  }
                   className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
                 >
                   <option value="masuk">Uang Masuk</option>
@@ -468,7 +592,9 @@ export default function KasLogbookPage() {
             className="w-full max-w-md space-y-3 rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-zinc-900">Catat Logbook Kegiatan</h2>
+              <h2 className="text-sm font-bold text-zinc-900">
+                Catat Logbook Kegiatan
+              </h2>
               <button
                 type="button"
                 onClick={() => setShowLogModal(false)}

@@ -5,12 +5,19 @@ import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
-export type UserRole = "pembina" | "anggota" | "asesor" | null;
+export type UserRole =
+  | "pembina"
+  | "bendahara"
+  | "sekretaris"
+  | "pengawas"
+  | "asesor"
+  | null;
 
 export function useUserRole() {
   const [role, setRole] = useState<UserRole>(null);
-  const [active, setActive] = useState<boolean>(true);
+  const [active, setActive] = useState<boolean>(false);
   const [uid, setUid] = useState<string | null>(null);
+  const [name, setName] = useState<string>("");
   const [loadingRole, setLoadingRole] = useState(true);
 
   useEffect(() => {
@@ -19,6 +26,7 @@ export function useUserRole() {
         setRole(null);
         setActive(false);
         setUid(null);
+        setName("");
         setLoadingRole(false);
         return;
       }
@@ -28,15 +36,19 @@ export function useUserRole() {
         const snap = await getDoc(doc(db, "users", user.uid));
         if (snap.exists()) {
           const data = snap.data();
-          setRole((data.role as UserRole) || "anggota");
-          setActive(data.active !== false);
+          setRole((data.role as UserRole) || "pengawas");
+          setActive(data.active === true);
+          setName(data.name || user.displayName || "Pengurus");
         } else {
-          setRole("anggota");
-          setActive(true);
+          // Akun baru yang belum didaftarkan/diaktifkan Pembina terkunci
+          setRole("pengawas");
+          setActive(false);
+          setName(user.displayName || "Pengurus");
         }
       } catch {
-        setRole("anggota");
-        setActive(true);
+        setRole(null);
+        setActive(false);
+        setName("");
       } finally {
         setLoadingRole(false);
       }
@@ -49,9 +61,14 @@ export function useUserRole() {
     role,
     active,
     uid,
+    name,
     loadingRole,
     isPembina: role === "pembina",
-    isAnggota: role === "anggota",
+    isBendahara: role === "bendahara",
+    isSekretaris: role === "sekretaris",
+    isPengawas: role === "pengawas",
     isAsesor: role === "asesor",
+    canWriteKas: role === "pembina" || role === "bendahara",
+    canWriteLog: role === "pembina" || role === "sekretaris",
   };
 }

@@ -326,7 +326,7 @@ export default function ProfilPage() {
             </div>
           </div>
         </div>
-        
+
         <div className="border-t border-zinc-100 pt-3">
           <p className="mb-2 text-[11px] font-bold text-red-800">
             Pejabat Penanda Tangan Laporan (Otomatis di PDF)
@@ -502,7 +502,9 @@ export default function ProfilPage() {
                       className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium focus:border-red-700 focus:outline-none disabled:opacity-60"
                     >
                       <option value="pembina">Pembina</option>
-                      <option value="anggota">Anggota</option>
+                      <option value="bendahara">Bendahara DP</option>
+                      <option value="sekretaris">Sekretaris DP</option>
+                      <option value="pengawas">Pengawas (Kamabigus/Kagudep)</option>
                       <option value="asesor">Asesor</option>
                     </select>
 
