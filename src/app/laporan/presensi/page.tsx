@@ -1,21 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { Loader2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import KopLaporan from "@/components/KopLaporan";
+import TandaTanganLaporan from "@/components/TandaTanganLaporan";
+
+type FilterSatuan = "semua" | "L" | "P";
 
 interface AnggotaItem {
   id: string;
   nama: string;
-  regu?: string;
-  kelas?: string;
+  nta: string;
+  jk: "L" | "P";
+  regu: string;
+  kelas: string;
 }
 
-export default function LaporanPresensiPage() {
+function LaporanPresensiContent() {
+  const searchParams = useSearchParams();
+  const paramSatuan = searchParams.get("satuan");
+  const initialSatuan: FilterSatuan =
+    paramSatuan === "L" || paramSatuan === "P" ? paramSatuan : "semua";
+
   const [tanggal, setTanggal] = useState("");
   const [materi, setMateri] = useState("");
+  const [satuan, setSatuan] = useState<FilterSatuan>(initialSatuan);
   const [anggotaList, setAnggotaList] = useState<AnggotaItem[]>([]);
   const [kehadiran, setKehadiran] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -25,14 +37,21 @@ export default function LaporanPresensiPage() {
     const fetchAnggota = async () => {
       try {
         const snap = await getDocs(collection(db, "anggota"));
-        setAnggotaList(
-          snap.docs.map((d) => ({
+        const list: AnggotaItem[] = snap.docs.map((d) => {
+          const data = d.data();
+          const satuanStr = String(data.satuan || "");
+          const derivedJk: "L" | "P" =
+            data.jk === "P" || satuanStr.includes("Putri") ? "P" : "L";
+          return {
             id: d.id,
-            nama: d.data().nama || "",
-            regu: d.data().regu || "-",
-            kelas: d.data().kelas || "-",
-          }))
-        );
+            nama: data.nama || "",
+            nta: data.nta || "-",
+            jk: derivedJk,
+            regu: data.regu || "-",
+            kelas: data.kelas || "-",
+          };
+        });
+        setAnggotaList(list.sort((a, b) => a.nama.localeCompare(b.nama)));
       } catch {
         // Abaikan jika gagal
       } finally {
@@ -62,27 +81,50 @@ export default function LaporanPresensiPage() {
     fetchPresensi();
   }, [tanggal]);
 
+  const filteredAnggota = anggotaList.filter((a) =>
+    satuan === "semua" ? true : a.jk === satuan
+  );
+
   const count = (s: string) =>
-    Object.values(kehadiran).filter((v) => v === s).length;
+    filteredAnggota.filter((a) => kehadiran[a.id] === s).length;
+
+  const labelSatuan =
+    satuan === "L"
+      ? "Putera (Gudep 32.045)"
+      : satuan === "P"
+        ? "Puteri (Gudep 32.046)"
+        : "Putera & Puteri (32.045 / 32.046)";
 
   return (
     <main className="min-h-screen bg-white p-4 text-zinc-900 print:p-0">
       <KopLaporan
-        judul="Laporan Presensi Kehadiran Anggota"
+        judul={`Laporan Presensi Kehadiran — ${labelSatuan}`}
         subjudul={`Tanggal: ${tanggal || "-"} • Materi: ${materi || "-"}`}
       />
 
-      {/* Filter Tanggal (sembunyi saat print) */}
-      <div className="mb-4 flex items-center gap-2 print:hidden">
-        <label className="text-xs font-semibold text-zinc-700">
-          Pilih Tanggal:
-        </label>
-        <input
-          type="date"
-          value={tanggal}
-          onChange={(e) => setTanggal(e.target.value)}
-          className="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs"
-        />
+      {/* Filter Tanggal & Satuan (sembunyi saat print) */}
+      <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-semibold text-zinc-700">Tanggal:</label>
+          <input
+            type="date"
+            value={tanggal}
+            onChange={(e) => setTanggal(e.target.value)}
+            className="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs focus:border-red-700 focus:outline-none"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-semibold text-zinc-700">Satuan:</label>
+          <select
+            value={satuan}
+            onChange={(e) => setSatuan(e.target.value as FilterSatuan)}
+            className="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs focus:border-red-700 focus:outline-none"
+          >
+            <option value="semua">Semua (32.045 / 32.046)</option>
+            <option value="L">Putera (32.045)</option>
+            <option value="P">Puteri (32.046)</option>
+          </select>
+        </div>
       </div>
 
       {loading ? (
@@ -92,7 +134,8 @@ export default function LaporanPresensiPage() {
       ) : (
         <div className="space-y-4 text-xs">
           <p className="font-medium text-zinc-700">
-            Rekap: <strong>Hadir (H): {count("H")}</strong> •{" "}
+            Rekap ({filteredAnggota.length} anggota):{" "}
+            <strong>Hadir (H): {count("H")}</strong> •{" "}
             <strong>Izin (I): {count("I")}</strong> •{" "}
             <strong>Sakit (S): {count("S")}</strong> •{" "}
             <strong>Alpa (A): {count("A")}</strong>
@@ -101,31 +144,39 @@ export default function LaporanPresensiPage() {
           <table className="w-full border-collapse border border-zinc-400">
             <thead>
               <tr className="bg-zinc-100">
-                <th className="border border-zinc-400 px-2 py-1.5 text-center w-8">No</th>
+                <th className="w-8 border border-zinc-400 px-2 py-1.5 text-center">No</th>
+                <th className="border border-zinc-400 px-2 py-1.5 text-left">NTA</th>
                 <th className="border border-zinc-400 px-2 py-1.5 text-left">Nama Anggota</th>
+                <th className="w-10 border border-zinc-400 px-2 py-1.5 text-center">L/P</th>
                 <th className="border border-zinc-400 px-2 py-1.5 text-left">Regu</th>
                 <th className="border border-zinc-400 px-2 py-1.5 text-center">Kelas</th>
                 <th className="border border-zinc-400 px-2 py-1.5 text-center">Ket</th>
               </tr>
             </thead>
             <tbody>
-              {anggotaList.length === 0 ? (
+              {filteredAnggota.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={7}
                     className="border border-zinc-400 px-2 py-3 text-center text-zinc-500"
                   >
-                    Belum ada data anggota.
+                    Belum ada data anggota pada satuan ini.
                   </td>
                 </tr>
               ) : (
-                anggotaList.map((a, idx) => (
+                filteredAnggota.map((a, idx) => (
                   <tr key={a.id}>
                     <td className="border border-zinc-400 px-2 py-1 text-center">
                       {idx + 1}
                     </td>
+                    <td className="border border-zinc-400 px-2 py-1 whitespace-nowrap">
+                      {a.nta}
+                    </td>
                     <td className="border border-zinc-400 px-2 py-1 font-medium">
                       {a.nama}
+                    </td>
+                    <td className="border border-zinc-400 px-2 py-1 text-center">
+                      {a.jk}
                     </td>
                     <td className="border border-zinc-400 px-2 py-1">{a.regu}</td>
                     <td className="border border-zinc-400 px-2 py-1 text-center">
@@ -140,23 +191,23 @@ export default function LaporanPresensiPage() {
             </tbody>
           </table>
 
-          {/* Tanda Tangan */}
-          <section className="mt-8 grid grid-cols-2 gap-6 pt-4 text-center break-inside-avoid">
-            <div>
-              <p>Mengetahui,</p>
-              <p className="font-semibold">Kamabigus MTsN 10 Kuningan</p>
-              <div className="h-16" />
-              <p className="font-semibold underline">__________________________</p>
-            </div>
-            <div>
-              <p>Kuningan, {tanggal}</p>
-              <p className="font-semibold">Pembina Gudep 32.045 / 32.046</p>
-              <div className="h-16" />
-              <p className="font-semibold underline">__________________________</p>
-            </div>
-          </section>
+          <TandaTanganLaporan tanggalCetak={tanggal} satuan={satuan} />
         </div>
       )}
     </main>
+  );
+}
+
+export default function LaporanPresensiPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[50vh] items-center justify-center text-red-800">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      }
+    >
+      <LaporanPresensiContent />
+    </Suspense>
   );
 }

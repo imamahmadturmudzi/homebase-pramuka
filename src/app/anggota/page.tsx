@@ -29,6 +29,8 @@ import { db } from "@/lib/firebase";
 interface Anggota {
   id: string;
   nama: string;
+  nta: string;
+  jk: "L" | "P";
   kelas: string;
   regu: string;
   satuan: "Putra (32.045)" | "Putri (32.046)";
@@ -36,9 +38,11 @@ interface Anggota {
 }
 
 type StatusHadir = "H" | "I" | "S" | "A";
+type FilterSatuan = "semua" | "L" | "P";
 
 export default function AnggotaPage() {
   const [activeTab, setActiveTab] = useState<"anggota" | "presensi">("anggota");
+  const [filterSatuan, setFilterSatuan] = useState<FilterSatuan>("semua");
   const [anggotaList, setAnggotaList] = useState<Anggota[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -46,9 +50,10 @@ export default function AnggotaPage() {
   // State modal tambah anggota
   const [showModal, setShowModal] = useState(false);
   const [nama, setNama] = useState("");
+  const [nta, setNta] = useState("");
+  const [jk, setJk] = useState<"L" | "P">("L");
   const [kelas, setKelas] = useState("7.1");
   const [regu, setRegu] = useState("");
-  const [satuan, setSatuan] = useState<Anggota["satuan"]>("Putra (32.045)");
   const [sku, setSku] = useState<Anggota["sku"]>("Ramu");
   const [saving, setSaving] = useState(false);
 
@@ -67,14 +72,23 @@ export default function AnggotaPage() {
       const q = query(collection(db, "anggota"), orderBy("nama", "asc"));
       const snap = await getDocs(q);
       setAnggotaList(
-        snap.docs.map((d) => ({
-          id: d.id,
-          nama: d.data().nama || "",
-          kelas: d.data().kelas || "",
-          regu: d.data().regu || "",
-          satuan: d.data().satuan || "Putra (32.045)",
-          sku: d.data().sku || "Belum",
-        }))
+        snap.docs.map((d) => {
+          const data = d.data();
+          const satuan: Anggota["satuan"] =
+            data.satuan || (data.jk === "P" ? "Putri (32.046)" : "Putra (32.045)");
+          const derivedJk: "L" | "P" =
+            data.jk === "P" || satuan.includes("Putri") ? "P" : "L";
+          return {
+            id: d.id,
+            nama: data.nama || "",
+            nta: data.nta || "",
+            jk: derivedJk,
+            kelas: data.kelas || "",
+            regu: data.regu || "",
+            satuan,
+            sku: data.sku || "Belum",
+          };
+        })
       );
     } catch {
       setErrorMsg("Belum bisa memuat data anggota (pastikan Anda sudah login).");
@@ -101,7 +115,6 @@ export default function AnggotaPage() {
           setKehadiran(data.detail || {});
         } else {
           setMateri("");
-          // Default semua Hadir jika tanggal baru
           const defaults: Record<string, StatusHadir> = {};
           anggotaList.forEach((a) => {
             defaults[a.id] = "H";
@@ -120,22 +133,38 @@ export default function AnggotaPage() {
     if (!nama.trim() || !regu.trim()) return;
     setSaving(true);
     setErrorMsg("");
+
+    const satuanOtomatis: Anggota["satuan"] =
+      jk === "L" ? "Putra (32.045)" : "Putri (32.046)";
+
     try {
       const docRef = await addDoc(collection(db, "anggota"), {
         nama: nama.trim(),
+        nta: nta.trim() || "-",
+        jk,
         kelas: kelas.trim(),
         regu: regu.trim(),
-        satuan,
+        satuan: satuanOtomatis,
         sku,
         created_at: serverTimestamp(),
       });
       setAnggotaList((prev) =>
         [
           ...prev,
-          { id: docRef.id, nama: nama.trim(), kelas: kelas.trim(), regu: regu.trim(), satuan, sku },
+          {
+            id: docRef.id,
+            nama: nama.trim(),
+            nta: nta.trim() || "-",
+            jk,
+            kelas: kelas.trim(),
+            regu: regu.trim(),
+            satuan: satuanOtomatis,
+            sku,
+          },
         ].sort((a, b) => a.nama.localeCompare(b.nama))
       );
       setNama("");
+      setNta("");
       setRegu("");
       setShowModal(false);
     } catch {
@@ -176,7 +205,13 @@ export default function AnggotaPage() {
     }
   };
 
-  const ringkasanHadir = Object.values(kehadiran);
+  // Filter daftar sesuai satuan (Semua / Pa / Pi)
+  const filteredAnggota = anggotaList.filter((a) => {
+    if (filterSatuan === "semua") return true;
+    return a.jk === filterSatuan;
+  });
+
+  const ringkasanHadir = filteredAnggota.map((a) => kehadiran[a.id] || "H");
   const jmlH = ringkasanHadir.filter((s) => s === "H").length;
   const jmlI = ringkasanHadir.filter((s) => s === "I").length;
   const jmlS = ringkasanHadir.filter((s) => s === "S").length;
@@ -191,7 +226,7 @@ export default function AnggotaPage() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Link
-            href="/laporan/presensi"
+            href={`/laporan/presensi?satuan=${filterSatuan}`}
             className="flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] font-semibold text-red-900 hover:bg-red-100"
           >
             <Printer className="h-3.5 w-3.5" />
@@ -235,6 +270,35 @@ export default function AnggotaPage() {
         </button>
       </div>
 
+      {/* Filter Satuan (Semua / Putra / Putri) */}
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            { key: "semua", label: `Semua (${anggotaList.length})` },
+            {
+              key: "L",
+              label: `Putra 32.045 (${anggotaList.filter((a) => a.jk === "L").length})`,
+            },
+            {
+              key: "P",
+              label: `Putri 32.046 (${anggotaList.filter((a) => a.jk === "P").length})`,
+            },
+          ] as { key: FilterSatuan; label: string }[]
+        ).map((item) => (
+          <button
+            key={item.key}
+            onClick={() => setFilterSatuan(item.key)}
+            className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold transition ${
+              filterSatuan === item.key
+                ? "bg-red-800 text-white"
+                : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       {errorMsg && (
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{errorMsg}</p>
       )}
@@ -246,23 +310,28 @@ export default function AnggotaPage() {
       ) : activeTab === "anggota" ? (
         /* TAB 1: DAFTAR ANGGOTA */
         <div className="space-y-2">
-          {anggotaList.length === 0 ? (
+          {filteredAnggota.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
               <Users className="mx-auto h-8 w-8 text-zinc-300" />
               <p className="mt-2 text-xs text-zinc-500">
-                Belum ada data anggota. Klik tombol <strong>+ Tambah</strong> di atas.
+                Belum ada data anggota pada filter ini.
               </p>
             </div>
           ) : (
-            anggotaList.map((a) => (
+            filteredAnggota.map((a) => (
               <div
                 key={a.id}
                 className="flex items-center justify-between rounded-2xl border border-zinc-200 bg-white p-3.5"
               >
                 <div className="min-w-0 flex-1 pr-2">
-                  <p className="truncate text-xs font-bold text-zinc-900">{a.nama}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-xs font-bold text-zinc-900">{a.nama}</p>
+                    <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[9px] font-bold text-zinc-600">
+                      {a.jk === "L" ? "Pa" : "Pi"}
+                    </span>
+                  </div>
                   <p className="mt-0.5 text-[11px] text-zinc-500">
-                    Kelas {a.kelas} • Regu {a.regu}
+                    NTA: {a.nta || "-"} • Kelas {a.kelas} • Regu {a.regu}
                   </p>
                   <div className="mt-1.5 flex gap-1.5">
                     <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-800">
@@ -321,13 +390,13 @@ export default function AnggotaPage() {
             </div>
           </div>
 
-          {anggotaList.length === 0 ? (
+          {filteredAnggota.length === 0 ? (
             <p className="py-6 text-center text-xs text-zinc-400">
-              Tambahkan anggota dulu di tab Daftar Anggota.
+              Tidak ada anggota pada filter satuan ini.
             </p>
           ) : (
             <div className="space-y-2">
-              {anggotaList.map((a) => {
+              {filteredAnggota.map((a) => {
                 const status = kehadiran[a.id] || "H";
                 return (
                   <div
@@ -339,7 +408,7 @@ export default function AnggotaPage() {
                         {a.nama}
                       </p>
                       <p className="text-[10px] text-zinc-500">
-                        {a.kelas} • {a.regu}
+                        {a.jk === "L" ? "Pa" : "Pi"} • {a.kelas} • {a.regu}
                       </p>
                     </div>
                     <div className="flex gap-1">
@@ -418,7 +487,22 @@ export default function AnggotaPage() {
                 required
                 className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
+              <input
+                type="text"
+                placeholder="Nomor Tanda Anggota / NTA (opsional)"
+                value={nta}
+                onChange={(e) => setNta(e.target.value)}
+                className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+              />
               <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={jk}
+                  onChange={(e) => setJk(e.target.value as "L" | "P")}
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                >
+                  <option value="L">Laki-laki (Putra 32.045)</option>
+                  <option value="P">Perempuan (Putri 32.046)</option>
+                </select>
                 <input
                   type="text"
                   placeholder="Kelas (mis: 7.1)"
@@ -427,6 +511,8 @@ export default function AnggotaPage() {
                   required
                   className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
                 />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
                   placeholder="Nama Regu (mis: Elang)"
@@ -435,16 +521,6 @@ export default function AnggotaPage() {
                   required
                   className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={satuan}
-                  onChange={(e) => setSatuan(e.target.value as Anggota["satuan"])}
-                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
-                >
-                  <option value="Putra (32.045)">Putra (32.045)</option>
-                  <option value="Putri (32.046)">Putri (32.046)</option>
-                </select>
                 <select
                   value={sku}
                   onChange={(e) => setSku(e.target.value as Anggota["sku"])}

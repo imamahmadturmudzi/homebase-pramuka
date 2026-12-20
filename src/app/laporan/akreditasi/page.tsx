@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { BORANG_MASTER, KATEGORI_LIST } from "@/data/borangMaster";
 import KopLaporan from "@/components/KopLaporan";
+import TandaTanganLaporan from "@/components/TandaTanganLaporan";
 
 export default function LaporanAkreditasiPage() {
   const [skorMap, setSkorMap] = useState<Record<string, number>>({});
@@ -161,20 +162,7 @@ export default function LaporanAkreditasiPage() {
           </section>
 
           {/* Tanda Tangan */}
-          <section className="mt-8 grid grid-cols-2 gap-6 pt-4 text-center break-inside-avoid">
-            <div>
-              <p>Mengetahui,</p>
-              <p className="font-semibold">Kamabigus MTsN 10 Kuningan</p>
-              <div className="h-16" />
-              <p className="font-semibold underline">__________________________</p>
-            </div>
-            <div>
-              <p>Kuningan, {tanggalCetak}</p>
-              <p className="font-semibold">Pembina Gudep 32.045 / 32.046</p>
-              <div className="h-16" />
-              <p className="font-semibold underline">__________________________</p>
-            </div>
-          </section>
+          <TandaTanganLaporan tanggalCetak={tanggalCetak} satuan="semua" />
         </div>
       )}
     </main>

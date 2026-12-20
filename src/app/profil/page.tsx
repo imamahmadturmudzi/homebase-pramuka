@@ -50,6 +50,12 @@ export default function ProfilPage() {
     kwarcab: "Kuningan",
     kwarda: "Jawa Barat",
     periode_akreditasi: "2026 - 2030",
+    kamabigus_nama: "",
+    kamabigus_nip: "",
+    pembina_pa_nama: "Imam Ahmad Turmudzi, S.Pd.I.",
+    pembina_pa_nta: "",
+    pembina_pi_nama: "Nurliza Mustika, S.Pd.",
+    pembina_pi_nta: "",
   });
 
   // State Kelola Pengguna (khusus Pembina)
@@ -317,6 +323,100 @@ export default function ProfilPage() {
                 }
                 className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
+            </div>
+          </div>
+        </div>
+        
+        <div className="border-t border-zinc-100 pt-3">
+          <p className="mb-2 text-[11px] font-bold text-red-800">
+            Pejabat Penanda Tangan Laporan (Otomatis di PDF)
+          </p>
+          <div className="space-y-2.5 text-xs">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  Nama Pembina Putera (32.045)
+                </label>
+                <input
+                  type="text"
+                  value={gudep.pembina_pa_nama}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, pembina_pa_nama: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  NTA / NIP Pembina Putera
+                </label>
+                <input
+                  type="text"
+                  value={gudep.pembina_pa_nta}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, pembina_pa_nta: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  Nama Pembina Puteri (32.046)
+                </label>
+                <input
+                  type="text"
+                  value={gudep.pembina_pi_nama}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, pembina_pi_nama: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  NTA / NIP Pembina Puteri
+                </label>
+                <input
+                  type="text"
+                  value={gudep.pembina_pi_nta}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, pembina_pi_nta: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  Nama Kamabigus
+                </label>
+                <input
+                  type="text"
+                  value={gudep.kamabigus_nama}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, kamabigus_nama: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  NIP Kamabigus
+                </label>
+                <input
+                  type="text"
+                  value={gudep.kamabigus_nip}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, kamabigus_nip: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
         </div>
