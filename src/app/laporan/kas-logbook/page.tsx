@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import { db } from "@/lib/firebase";
 import KopLaporan from "@/components/KopLaporan";
+import TandaTanganLaporan from "@/components/TandaTanganLaporan";
 
 interface KasItem {
   id: string;
@@ -12,13 +14,15 @@ interface KasItem {
   jenis: string;
   keterangan: string;
   nominal: number;
+  created_by_name?: string;
 }
 
 interface LogItem {
   id: string;
   tanggal: string;
   judul: string;
-  catatan: string;
+  ringkasan: string;
+  created_by_name?: string;
 }
 
 export default function LaporanKasLogbookPage() {
@@ -39,7 +43,7 @@ export default function LaporanKasLogbookPage() {
     const fetchData = async () => {
       try {
         const kasSnap = await getDocs(
-          query(collection(db, "keuangan_kas"), orderBy("tanggal", "desc"))
+          query(collection(db, "keuangan_kas"), orderBy("tanggal", "asc"))
         );
         setKasList(
           kasSnap.docs.map((d) => ({
@@ -48,18 +52,20 @@ export default function LaporanKasLogbookPage() {
             jenis: d.data().jenis || "masuk",
             keterangan: d.data().keterangan || "",
             nominal: Number(d.data().nominal || 0),
+            created_by_name: d.data().created_by_name || "-",
           }))
         );
 
         const logSnap = await getDocs(
-          query(collection(db, "logbook"), orderBy("tanggal", "desc"))
+          query(collection(db, "logbook"), orderBy("tanggal", "asc"))
         );
         setLogList(
           logSnap.docs.map((d) => ({
             id: d.id,
             tanggal: d.data().tanggal || "",
             judul: d.data().judul || "",
-            catatan: d.data().catatan || "",
+            ringkasan: d.data().ringkasan || d.data().catatan || "-",
+            created_by_name: d.data().created_by_name || "-",
           }))
         );
       } catch {
@@ -83,6 +89,24 @@ export default function LaporanKasLogbookPage() {
 
   return (
     <main className="min-h-screen bg-white p-4 text-zinc-900 print:p-0">
+      {/* Toolbar navigasi & cetak (tersembunyi saat print) */}
+      <div className="mb-4 flex items-center justify-between gap-2 print:hidden">
+        <Link
+          href="/kas-logbook"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Kembali
+        </Link>
+        <button
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-900"
+        >
+          <Printer className="h-3.5 w-3.5" />
+          Cetak PDF
+        </button>
+      </div>
+
       <KopLaporan
         judul="Laporan Keuangan Kas & Logbook Kegiatan"
         subjudul={`Dicetak pada: ${tanggalCetak || "-"}`}
@@ -102,58 +126,67 @@ export default function LaporanKasLogbookPage() {
             <table className="w-full border-collapse border border-zinc-400">
               <thead>
                 <tr className="bg-zinc-100">
-                  <th className="border border-zinc-400 px-2 py-1.5 text-left">Tanggal</th>
+                  <th className="w-8 border border-zinc-400 px-2 py-1.5 text-center">No</th>
+                  <th className="w-24 border border-zinc-400 px-2 py-1.5 text-left">Tanggal</th>
                   <th className="border border-zinc-400 px-2 py-1.5 text-left">Keterangan</th>
-                  <th className="border border-zinc-400 px-2 py-1.5 text-right">Masuk</th>
-                  <th className="border border-zinc-400 px-2 py-1.5 text-right">Keluar</th>
+                  <th className="w-28 border border-zinc-400 px-2 py-1.5 text-right">Masuk</th>
+                  <th className="w-28 border border-zinc-400 px-2 py-1.5 text-right">Keluar</th>
+                  <th className="w-28 border border-zinc-400 px-2 py-1.5 text-left">Dicatat Oleh</th>
                 </tr>
               </thead>
               <tbody>
                 {kasList.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={6}
                       className="border border-zinc-400 px-2 py-3 text-center text-zinc-500"
                     >
                       Belum ada transaksi kas.
                     </td>
                   </tr>
                 ) : (
-                  kasList.map((k) => (
+                  kasList.map((k, idx) => (
                     <tr key={k.id}>
+                      <td className="border border-zinc-400 px-2 py-1 text-center">
+                        {idx + 1}
+                      </td>
                       <td className="border border-zinc-400 px-2 py-1 whitespace-nowrap">
                         {k.tanggal}
                       </td>
                       <td className="border border-zinc-400 px-2 py-1">
                         {k.keterangan}
                       </td>
-                      <td className="border border-zinc-400 px-2 py-1 text-right">
+                      <td className="border border-zinc-400 px-2 py-1 text-right whitespace-nowrap">
                         {k.jenis === "masuk" ? rp(k.nominal) : "-"}
                       </td>
-                      <td className="border border-zinc-400 px-2 py-1 text-right">
+                      <td className="border border-zinc-400 px-2 py-1 text-right whitespace-nowrap">
                         {k.jenis === "keluar" ? rp(k.nominal) : "-"}
+                      </td>
+                      <td className="border border-zinc-400 px-2 py-1 text-[10px]">
+                        {k.created_by_name}
                       </td>
                     </tr>
                   ))
                 )}
                 <tr className="bg-zinc-100 font-bold">
-                  <td colSpan={2} className="border border-zinc-400 px-2 py-1.5">
+                  <td colSpan={3} className="border border-zinc-400 px-2 py-1.5">
                     TOTAL
                   </td>
-                  <td className="border border-zinc-400 px-2 py-1.5 text-right">
+                  <td className="border border-zinc-400 px-2 py-1.5 text-right whitespace-nowrap">
                     {rp(totalMasuk)}
                   </td>
-                  <td className="border border-zinc-400 px-2 py-1.5 text-right">
+                  <td className="border border-zinc-400 px-2 py-1.5 text-right whitespace-nowrap">
                     {rp(totalKeluar)}
                   </td>
+                  <td className="border border-zinc-400 px-2 py-1.5" />
                 </tr>
                 <tr className="bg-red-50 font-bold">
-                  <td colSpan={2} className="border border-zinc-400 px-2 py-1.5">
+                  <td colSpan={3} className="border border-zinc-400 px-2 py-1.5">
                     SALDO AKHIR
                   </td>
                   <td
-                    colSpan={2}
-                    className="border border-zinc-400 px-2 py-1.5 text-right"
+                    colSpan={3}
+                    className="border border-zinc-400 px-2 py-1.5 text-right whitespace-nowrap"
                   >
                     {rp(saldo)}
                   </td>
@@ -170,32 +203,40 @@ export default function LaporanKasLogbookPage() {
             <table className="w-full border-collapse border border-zinc-400">
               <thead>
                 <tr className="bg-zinc-100">
-                  <th className="border border-zinc-400 px-2 py-1.5 text-left">Tanggal</th>
-                  <th className="border border-zinc-400 px-2 py-1.5 text-left">Kegiatan</th>
-                  <th className="border border-zinc-400 px-2 py-1.5 text-left">Catatan</th>
+                  <th className="w-8 border border-zinc-400 px-2 py-1.5 text-center">No</th>
+                  <th className="w-24 border border-zinc-400 px-2 py-1.5 text-left">Tanggal</th>
+                  <th className="w-40 border border-zinc-400 px-2 py-1.5 text-left">Kegiatan</th>
+                  <th className="border border-zinc-400 px-2 py-1.5 text-left">Ringkasan / Evaluasi</th>
+                  <th className="w-28 border border-zinc-400 px-2 py-1.5 text-left">Dicatat Oleh</th>
                 </tr>
               </thead>
               <tbody>
                 {logList.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={3}
+                      colSpan={5}
                       className="border border-zinc-400 px-2 py-3 text-center text-zinc-500"
                     >
                       Belum ada catatan kegiatan.
                     </td>
                   </tr>
                 ) : (
-                  logList.map((l) => (
+                  logList.map((l, idx) => (
                     <tr key={l.id}>
+                      <td className="border border-zinc-400 px-2 py-1 text-center">
+                        {idx + 1}
+                      </td>
                       <td className="border border-zinc-400 px-2 py-1 whitespace-nowrap">
                         {l.tanggal}
                       </td>
                       <td className="border border-zinc-400 px-2 py-1 font-medium">
                         {l.judul}
                       </td>
-                      <td className="border border-zinc-400 px-2 py-1">
-                        {l.catatan}
+                      <td className="border border-zinc-400 px-2 py-1 leading-relaxed">
+                        {l.ringkasan}
+                      </td>
+                      <td className="border border-zinc-400 px-2 py-1 text-[10px]">
+                        {l.created_by_name}
                       </td>
                     </tr>
                   ))
@@ -204,21 +245,7 @@ export default function LaporanKasLogbookPage() {
             </table>
           </section>
 
-          {/* Tanda Tangan */}
-          <section className="mt-8 grid grid-cols-2 gap-6 pt-4 text-center break-inside-avoid">
-            <div>
-              <p>Mengetahui,</p>
-              <p className="font-semibold">Kamabigus MTsN 10 Kuningan</p>
-              <div className="h-16" />
-              <p className="font-semibold underline">__________________________</p>
-            </div>
-            <div>
-              <p>Kuningan, {tanggalCetak}</p>
-              <p className="font-semibold">Pembina / Bendahara Gudep</p>
-              <div className="h-16" />
-              <p className="font-semibold underline">__________________________</p>
-            </div>
-          </section>
+          <TandaTanganLaporan tanggalCetak={tanggalCetak} satuan="semua" />
         </div>
       )}
     </main>

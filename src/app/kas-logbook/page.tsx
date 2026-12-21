@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Printer,
   UserCheck,
+  Upload,
 } from "lucide-react";
 import {
   collection,
@@ -27,6 +28,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { uploadFileToDrive } from "@/lib/uploadDrive";
 
 interface TransaksiKas {
   id: string;
@@ -34,6 +36,7 @@ interface TransaksiKas {
   jenis: "masuk" | "keluar";
   nominal: number;
   keterangan: string;
+  drive_url?: string;
   created_by_name?: string;
   created_by_role?: string;
 }
@@ -75,6 +78,7 @@ export default function KasLogbookPage() {
   const [jenisKas, setJenisKas] = useState<"masuk" | "keluar">("masuk");
   const [nominal, setNominal] = useState("");
   const [keterangan, setKeterangan] = useState("");
+  const [fileKas, setFileKas] = useState<File | null>(null);
   const [savingKas, setSavingKas] = useState(false);
 
   // State Logbook
@@ -84,6 +88,7 @@ export default function KasLogbookPage() {
   const [judulLog, setJudulLog] = useState("");
   const [ringkasanLog, setRingkasanLog] = useState("");
   const [driveUrlLog, setDriveUrlLog] = useState("");
+  const [fileLog, setFileLog] = useState<File | null>(null);
   const [savingLog, setSavingLog] = useState(false);
 
   const canWriteKas =
@@ -121,6 +126,7 @@ export default function KasLogbookPage() {
           jenis: d.data().jenis || "masuk",
           nominal: Number(d.data().nominal || 0),
           keterangan: d.data().keterangan || "",
+          drive_url: d.data().drive_url || "",
           created_by_name: d.data().created_by_name || "",
           created_by_role: d.data().created_by_role || "",
         }))
@@ -183,11 +189,17 @@ export default function KasLogbookPage() {
     const pencatatRole = userInfo?.role || "bendahara";
 
     try {
+      let buktiUrl = "";
+      if (fileKas) {
+        buktiUrl = await uploadFileToDrive(fileKas, "kas");
+      }
+
       const docRef = await addDoc(collection(db, "keuangan_kas"), {
         tanggal: tglKas,
         jenis: jenisKas,
         nominal: nilai,
         keterangan: keterangan.trim(),
+        drive_url: buktiUrl,
         created_by_uid: userInfo?.uid || auth.currentUser?.uid || "",
         created_by_name: pencatatNama,
         created_by_role: pencatatRole,
@@ -201,6 +213,7 @@ export default function KasLogbookPage() {
             jenis: jenisKas,
             nominal: nilai,
             keterangan: keterangan.trim(),
+            drive_url: buktiUrl,
             created_by_name: pencatatNama,
             created_by_role: pencatatRole,
           },
@@ -209,11 +222,14 @@ export default function KasLogbookPage() {
       );
       setNominal("");
       setKeterangan("");
+      setFileKas(null);
       setShowKasModal(false);
-    } catch {
-      setErrorMsg(
-        "Gagal menyimpan kas. Hanya Pembina dan Bendahara yang dapat mencatat kas."
-      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan kas. Pastikan Anda login sebagai Pembina/Bendahara.";
+      setErrorMsg(msg);
     } finally {
       setSavingKas(false);
     }
@@ -239,11 +255,16 @@ export default function KasLogbookPage() {
     const pencatatRole = userInfo?.role || "sekretaris";
 
     try {
+      let finalDriveUrl = driveUrlLog.trim();
+      if (fileLog) {
+        finalDriveUrl = await uploadFileToDrive(fileLog, "logbook");
+      }
+
       const docRef = await addDoc(collection(db, "logbook"), {
         tanggal: tglLog,
         judul: judulLog.trim(),
         ringkasan: ringkasanLog.trim(),
-        drive_url: driveUrlLog.trim(),
+        drive_url: finalDriveUrl,
         created_by_uid: userInfo?.uid || auth.currentUser?.uid || "",
         created_by_name: pencatatNama,
         created_by_role: pencatatRole,
@@ -256,7 +277,7 @@ export default function KasLogbookPage() {
             tanggal: tglLog,
             judul: judulLog.trim(),
             ringkasan: ringkasanLog.trim(),
-            drive_url: driveUrlLog.trim(),
+            drive_url: finalDriveUrl,
             created_by_name: pencatatNama,
             created_by_role: pencatatRole,
           },
@@ -266,11 +287,14 @@ export default function KasLogbookPage() {
       setJudulLog("");
       setRingkasanLog("");
       setDriveUrlLog("");
+      setFileLog(null);
       setShowLogModal(false);
-    } catch {
-      setErrorMsg(
-        "Gagal menyimpan logbook. Hanya Pembina dan Sekretaris yang dapat mencatat logbook."
-      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan logbook. Pastikan Anda login sebagai Pembina/Sekretaris.";
+      setErrorMsg(msg);
     } finally {
       setSavingLog(false);
     }
@@ -418,6 +442,17 @@ export default function KasLogbookPage() {
                               {roleLabel ? ` (${roleLabel})` : ""}
                             </span>
                           </p>
+                        )}
+                        {k.drive_url && (
+                          <a
+                            href={k.drive_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-red-800 hover:underline"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            Lihat Bukti
+                          </a>
                         )}
                       </div>
                     </div>
@@ -571,6 +606,20 @@ export default function KasLogbookPage() {
                 required
                 className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-700 hover:border-red-700">
+                <Upload className="h-4 w-4 shrink-0 text-red-800" />
+                <span className="truncate">
+                  {fileKas
+                    ? fileKas.name
+                    : "Upload bukti nota (Foto / PDF, opsional)"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="hidden"
+                  onChange={(e) => setFileKas(e.target.files?.[0] || null)}
+                />
+              </label>
             </div>
             <button
               type="submit"
@@ -578,7 +627,7 @@ export default function KasLogbookPage() {
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-red-800 py-2.5 text-xs font-semibold text-white hover:bg-red-900 disabled:opacity-60"
             >
               {savingKas && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan Transaksi
+              {savingKas ? "Mengunggah & Menyimpan..." : "Simpan Transaksi"}
             </button>
           </form>
         </div>
@@ -627,9 +676,23 @@ export default function KasLogbookPage() {
                 required
                 className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
               />
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-700 hover:border-red-700">
+                <Upload className="h-4 w-4 shrink-0 text-red-800" />
+                <span className="truncate">
+                  {fileLog
+                    ? fileLog.name
+                    : "Upload foto/dokumen kegiatan (opsional)"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="hidden"
+                  onChange={(e) => setFileLog(e.target.files?.[0] || null)}
+                />
+              </label>
               <input
                 type="url"
-                placeholder="Link foto/dokumen Google Drive (opsional)"
+                placeholder="Atau tempel link Google Drive (opsional)"
                 value={driveUrlLog}
                 onChange={(e) => setDriveUrlLog(e.target.value)}
                 className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
@@ -641,7 +704,7 @@ export default function KasLogbookPage() {
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-red-800 py-2.5 text-xs font-semibold text-white hover:bg-red-900 disabled:opacity-60"
             >
               {savingLog && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan Logbook
+              {savingLog ? "Mengunggah & Menyimpan..." : "Simpan Logbook"}
             </button>
           </form>
         </div>
