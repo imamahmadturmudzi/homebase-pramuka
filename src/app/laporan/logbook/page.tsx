@@ -6,6 +6,10 @@ import { Loader2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import KopLaporan from "@/components/KopLaporan";
 import TandaTanganLaporan from "@/components/TandaTanganLaporan";
+import FilterPeriodeLaporan, {
+  getRentangTanggal,
+  PeriodeValue,
+} from "@/components/FilterPeriodeLaporan";
 
 interface LogbookItem {
   id: string;
@@ -16,9 +20,18 @@ interface LogbookItem {
 }
 
 export default function LaporanLogbookPage() {
+  const today = new Date().toISOString().split("T")[0];
   const [logList, setLogList] = useState<LogbookItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tanggalCetak, setTanggalCetak] = useState("");
+  const [tanggalCetak, setTanggalCetak] = useState(today);
+  const [periode, setPeriode] = useState<PeriodeValue>({
+    mode: "bulan",
+    tglAcuan: today,
+    bulan: today.slice(0, 7),
+    tahun: today.slice(0, 4),
+    dari: `${today.slice(0, 4)}-01-01`,
+    sampai: today,
+  });
 
   useEffect(() => {
     setTanggalCetak(new Date().toISOString().split("T")[0]);
@@ -31,7 +44,7 @@ export default function LaporanLogbookPage() {
             id: d.id,
             tanggal: d.data().tanggal || "",
             judul: d.data().judul || "",
-            ringkasan: d.data().ringkasan || "",
+            ringkasan: d.data().ringkasan || d.data().catatan || "-",
             created_by_name: d.data().created_by_name || "-",
           }))
         );
@@ -44,12 +57,17 @@ export default function LaporanLogbookPage() {
     fetchLog();
   }, []);
 
+  const { start, end, label } = getRentangTanggal(periode);
+  const filteredLog = logList.filter((l) => l.tanggal >= start && l.tanggal <= end);
+
   return (
     <main className="min-h-screen bg-white p-4 text-zinc-900 print:p-0">
       <KopLaporan
         judul="Laporan Logbook Kegiatan"
-        subjudul="Gugus Depan 32.045 / 32.046 MTsN 10 Kuningan"
+        subjudul={`Gugus Depan 32.045 / 32.046 MTsN 10 Kuningan • ${label}`}
       />
+
+      <FilterPeriodeLaporan value={periode} onChange={setPeriode} />
 
       {loading ? (
         <div className="flex justify-center py-10 text-red-800">
@@ -68,17 +86,17 @@ export default function LaporanLogbookPage() {
               </tr>
             </thead>
             <tbody>
-              {logList.length === 0 ? (
+              {filteredLog.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
                     className="border border-zinc-400 px-2 py-3 text-center text-zinc-500"
                   >
-                    Belum ada catatan logbook kegiatan.
+                    Tidak ada catatan logbook pada periode ini.
                   </td>
                 </tr>
               ) : (
-                logList.map((l, idx) => (
+                filteredLog.map((l, idx) => (
                   <tr key={l.id}>
                     <td className="border border-zinc-400 px-2 py-1 text-center">{idx + 1}</td>
                     <td className="border border-zinc-400 px-2 py-1 text-center whitespace-nowrap">

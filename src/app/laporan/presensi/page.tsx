@@ -9,6 +9,7 @@ import KopLaporan from "@/components/KopLaporan";
 import TandaTanganLaporan from "@/components/TandaTanganLaporan";
 
 type FilterSatuan = "semua" | "L" | "P";
+type SortBy = "nama" | "kelas" | "regu";
 
 interface AnggotaItem {
   id: string;
@@ -28,6 +29,7 @@ function LaporanPresensiContent() {
   const [tanggal, setTanggal] = useState("");
   const [materi, setMateri] = useState("");
   const [satuan, setSatuan] = useState<FilterSatuan>(initialSatuan);
+  const [sortBy, setSortBy] = useState<SortBy>("nama");
   const [anggotaList, setAnggotaList] = useState<AnggotaItem[]>([]);
   const [kehadiran, setKehadiran] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -51,7 +53,7 @@ function LaporanPresensiContent() {
             kelas: data.kelas || "-",
           };
         });
-        setAnggotaList(list.sort((a, b) => a.nama.localeCompare(b.nama)));
+        setAnggotaList(list);
       } catch {
         // Abaikan jika gagal
       } finally {
@@ -81,9 +83,19 @@ function LaporanPresensiContent() {
     fetchPresensi();
   }, [tanggal]);
 
-  const filteredAnggota = anggotaList.filter((a) =>
-    satuan === "semua" ? true : a.jk === satuan
-  );
+  const filteredAnggota = anggotaList
+    .filter((a) => (satuan === "semua" ? true : a.jk === satuan))
+    .sort((a, b) => {
+      if (sortBy === "kelas") {
+        const cmpKelas = a.kelas.localeCompare(b.kelas, "id", { numeric: true });
+        return cmpKelas !== 0 ? cmpKelas : a.nama.localeCompare(b.nama, "id");
+      }
+      if (sortBy === "regu") {
+        const cmpRegu = a.regu.localeCompare(b.regu, "id");
+        return cmpRegu !== 0 ? cmpRegu : a.nama.localeCompare(b.nama, "id");
+      }
+      return a.nama.localeCompare(b.nama, "id");
+    });
 
   const count = (s: string) =>
     filteredAnggota.filter((a) => kehadiran[a.id] === s).length;
@@ -102,7 +114,7 @@ function LaporanPresensiContent() {
         subjudul={`Tanggal: ${tanggal || "-"} • Materi: ${materi || "-"}`}
       />
 
-      {/* Filter Tanggal & Satuan (sembunyi saat print) */}
+      {/* Filter Tanggal, Satuan & Urutan (sembunyi saat print) */}
       <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <div className="flex items-center gap-2">
           <label className="text-xs font-semibold text-zinc-700">Tanggal:</label>
@@ -123,6 +135,18 @@ function LaporanPresensiContent() {
             <option value="semua">Semua (32.045 / 32.046)</option>
             <option value="L">Putera (32.045)</option>
             <option value="P">Puteri (32.046)</option>
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-semibold text-zinc-700">Urutkan:</label>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortBy)}
+            className="rounded-xl border border-zinc-200 px-3 py-1.5 text-xs focus:border-red-700 focus:outline-none"
+          >
+            <option value="nama">Nama (A–Z)</option>
+            <option value="kelas">Kelas → Nama</option>
+            <option value="regu">Regu → Nama</option>
           </select>
         </div>
       </div>

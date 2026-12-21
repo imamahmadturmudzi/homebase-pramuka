@@ -6,6 +6,10 @@ import { Loader2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import KopLaporan from "@/components/KopLaporan";
 import TandaTanganLaporan from "@/components/TandaTanganLaporan";
+import FilterPeriodeLaporan, {
+  getRentangTanggal,
+  PeriodeValue,
+} from "@/components/FilterPeriodeLaporan";
 
 interface TransaksiKas {
   id: string;
@@ -17,9 +21,18 @@ interface TransaksiKas {
 }
 
 export default function LaporanKasPage() {
+  const today = new Date().toISOString().split("T")[0];
   const [kasList, setKasList] = useState<TransaksiKas[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tanggalCetak, setTanggalCetak] = useState("");
+  const [tanggalCetak, setTanggalCetak] = useState(today);
+  const [periode, setPeriode] = useState<PeriodeValue>({
+    mode: "bulan",
+    tglAcuan: today,
+    bulan: today.slice(0, 7),
+    tahun: today.slice(0, 4),
+    dari: `${today.slice(0, 4)}-01-01`,
+    sampai: today,
+  });
 
   useEffect(() => {
     setTanggalCetak(new Date().toISOString().split("T")[0]);
@@ -46,10 +59,13 @@ export default function LaporanKasPage() {
     fetchKas();
   }, []);
 
-  const totalMasuk = kasList
+  const { start, end, label } = getRentangTanggal(periode);
+  const filteredKas = kasList.filter((k) => k.tanggal >= start && k.tanggal <= end);
+
+  const totalMasuk = filteredKas
     .filter((k) => k.jenis === "masuk")
     .reduce((acc, k) => acc + k.nominal, 0);
-  const totalKeluar = kasList
+  const totalKeluar = filteredKas
     .filter((k) => k.jenis === "keluar")
     .reduce((acc, k) => acc + k.nominal, 0);
   const saldoAkhir = totalMasuk - totalKeluar;
@@ -65,8 +81,10 @@ export default function LaporanKasPage() {
     <main className="min-h-screen bg-white p-4 text-zinc-900 print:p-0">
       <KopLaporan
         judul="Laporan Keuangan Buku Kas"
-        subjudul="Gugus Depan 32.045 / 32.046 MTsN 10 Kuningan"
+        subjudul={`Gugus Depan 32.045 / 32.046 MTsN 10 Kuningan • ${label}`}
       />
+
+      <FilterPeriodeLaporan value={periode} onChange={setPeriode} />
 
       {loading ? (
         <div className="flex justify-center py-10 text-red-800">
@@ -84,7 +102,7 @@ export default function LaporanKasPage() {
               <p className="font-bold text-red-700">{formatRupiah(totalKeluar)}</p>
             </div>
             <div>
-              <p className="text-[10px] text-zinc-500">Saldo Akhir</p>
+              <p className="text-[10px] text-zinc-500">Saldo Periode</p>
               <p className="font-bold text-zinc-900">{formatRupiah(saldoAkhir)}</p>
             </div>
           </div>
@@ -101,17 +119,17 @@ export default function LaporanKasPage() {
               </tr>
             </thead>
             <tbody>
-              {kasList.length === 0 ? (
+              {filteredKas.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
                     className="border border-zinc-400 px-2 py-3 text-center text-zinc-500"
                   >
-                    Belum ada transaksi kas.
+                    Tidak ada transaksi kas pada periode ini.
                   </td>
                 </tr>
               ) : (
-                kasList.map((k, idx) => (
+                filteredKas.map((k, idx) => (
                   <tr key={k.id}>
                     <td className="border border-zinc-400 px-2 py-1 text-center">{idx + 1}</td>
                     <td className="border border-zinc-400 px-2 py-1 text-center whitespace-nowrap">
