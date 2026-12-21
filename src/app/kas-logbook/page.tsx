@@ -320,11 +320,11 @@ export default function KasLogbookPage() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Link
-            href="/laporan/kas-logbook"
+            href={activeTab === "kas" ? "/laporan/kas" : "/laporan/logbook"}
             className="flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] font-semibold text-red-900 hover:bg-red-100"
           >
             <Printer className="h-3.5 w-3.5" />
-            <span>PDF</span>
+            <span>{activeTab === "kas" ? "PDF Kas" : "PDF Logbook"}</span>
           </Link>
           {showAddButton && (
             <button

@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
-import { ArrowLeft, Loader2, Printer } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import KopLaporan from "@/components/KopLaporan";
 import TandaTanganLaporan from "@/components/TandaTanganLaporan";
@@ -89,24 +88,6 @@ export default function LaporanKasLogbookPage() {
 
   return (
     <main className="min-h-screen bg-white p-4 text-zinc-900 print:p-0">
-      {/* Toolbar navigasi & cetak (tersembunyi saat print) */}
-      <div className="mb-4 flex items-center justify-between gap-2 print:hidden">
-        <Link
-          href="/kas-logbook"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Kembali
-        </Link>
-        <button
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-900"
-        >
-          <Printer className="h-3.5 w-3.5" />
-          Cetak PDF
-        </button>
-      </div>
-
       <KopLaporan
         judul="Laporan Keuangan Kas & Logbook Kegiatan"
         subjudul={`Dicetak pada: ${tanggalCetak || "-"}`}
