@@ -419,35 +419,36 @@ export default function ProfilPage() {
                   className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-medium text-zinc-600">
-                    Nama Ketua Gudep (Kagudep)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Nama lengkap & gelar"
-                    value={gudep.kagudep_nama}
-                    onChange={(e) =>
-                      setGudep({ ...gudep, kagudep_nama: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-medium text-zinc-600">
-                    NTA / NIP Ketua Gudep
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Opsional"
-                    value={gudep.kagudep_nta}
-                    onChange={(e) =>
-                      setGudep({ ...gudep, kagudep_nta: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
-                  />
-                </div>
+            </div> {/* <-- </div> INI sebelumnya ada di paling bawah */}
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  Nama Ketua Gudep (Kagudep)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Nama lengkap & gelar"
+                  value={gudep.kagudep_nama}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, kagudep_nama: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-zinc-600">
+                  NTA / NIP Ketua Gudep
+                </label>
+                <input
+                  type="text"
+                  placeholder="Opsional"
+                  value={gudep.kagudep_nta}
+                  onChange={(e) =>
+                    setGudep({ ...gudep, kagudep_nta: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-200 px-3 py-2 focus:border-red-700 focus:outline-none"
+                />
               </div>
             </div>
           </div>
