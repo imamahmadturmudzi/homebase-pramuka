@@ -8,7 +8,12 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Homebase Pramuka MTsN 10 Kuningan",
-  description: "Sistem Operasional & Akreditasi Gugus Depan 32.045 / 32.046",
+  description:
+    "Sistem Administrasi & Akreditasi Gugus Depan 32.045 / 32.046 MTsN 10 Kuningan",
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
 };
 
 export default function RootLayout({
