@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Loader2,
   Star,
+  RotateCcw,
 } from "lucide-react";
 import {
   collection,
@@ -19,6 +20,8 @@ import {
   doc,
   setDoc,
   getDoc,
+  updateDoc,
+  deleteField,
   serverTimestamp,
   orderBy,
   query,
@@ -186,6 +189,28 @@ function BorangContent() {
     }
   };
 
+  const handleHapusSkor = async () => {
+    if (!selectedItem || skorAktif === 0) return;
+    setSavingSkor(true);
+    setErrorMsg("");
+    try {
+      await updateDoc(doc(db, "borang_instrumen", selectedItem.kode), {
+        skor: deleteField(),
+        updated_at: serverTimestamp(),
+      });
+      setSkorAktif(0);
+      setSkorMap((prev) => {
+        const next = { ...prev };
+        delete next[selectedItem.kode];
+        return next;
+      });
+    } catch {
+      setErrorMsg("Gagal menghapus skor. Pastikan Anda login sebagai Pembina.");
+    } finally {
+      setSavingSkor(false);
+    }
+  };
+
   const handleSimpanBukti = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem || !judulBukti.trim() || !driveUrl.trim()) return;
@@ -306,12 +331,26 @@ function BorangContent() {
 
             {/* Pemilih Skor Self-Assessment */}
             <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-3">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="flex items-center gap-1 text-xs font-semibold text-zinc-700">
                   <Star className="h-3.5 w-3.5 text-amber-500" />
                   Skor Self-Assessment
                 </p>
-                {savingSkor && <Loader2 className="h-3.5 w-3.5 animate-spin text-red-800" />}
+                <div className="flex items-center gap-2">
+                  {savingSkor && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-red-800" />
+                  )}
+                  {skorAktif > 0 && !savingSkor && (
+                    <button
+                      type="button"
+                      onClick={handleHapusSkor}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-semibold text-red-700 hover:bg-red-100 transition"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Hapus Skor
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {[1, 2, 3, 4].map((n) => (
