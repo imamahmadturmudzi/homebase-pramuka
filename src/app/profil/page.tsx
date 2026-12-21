@@ -52,6 +52,8 @@ export default function ProfilPage() {
     periode_akreditasi: "2026 - 2030",
     kamabigus_nama: "",
     kamabigus_nip: "",
+    kagudep_nama: "",
+    kagudep_nta: "",
     pembina_pa_nama: "Imam Ahmad Turmudzi, S.Pd.I.",
     pembina_pa_nta: "",
     pembina_pi_nama: "Nurliza Mustika, S.Pd.",
